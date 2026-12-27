@@ -1,0 +1,1 @@
+{"background_color":"#0b0b0f","description":"Lecteur Spotify épuré style Apple Music : playlists, recherche, lecture plein écran.","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"lang":"fr","name":"Lecteur Musique","scope":".","short_name":"Musique","start_url":".","theme_color":"#0b0b0f"}
