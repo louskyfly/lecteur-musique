@@ -248,6 +248,19 @@ nav button i svg.ic{width:25px;height:25px}
 .pEmpty{color:rgba(255,255,255,.72);font-size:16px;margin:8px 2px}
 #partyQueueList,#partyResults{max-height:44vh;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 @media(prefers-reduced-motion:reduce){#partyBg{animation:none}}
+/* Barre à gauche + mini-lecteur à droite, même ligne, même hauteur (grand écran) */
+@media(min-width:900px){
+  main{padding-bottom:132px}
+  #toast{bottom:calc(104px + env(safe-area-inset-bottom))}
+  body.has-mini nav{left:14px;right:auto;width:min(560px,57vw);max-width:none;margin:0}
+  #mini{left:auto;right:14px;width:min(420px,40vw);max-width:none;margin:0;bottom:calc(12px + env(safe-area-inset-bottom));height:66px;padding:9px 12px;border-radius:24px;gap:9px}
+  #mini img,#mini .ph{width:44px;height:44px}
+  #mini .ctl{padding:5px}
+  #mini .ctl svg.ic{width:24px;height:24px}
+  #mini b{font-size:14px}#mini span{font-size:12.5px}
+}
+@media(min-width:900px) and (max-width:1080px){#miniPrev{display:none}}
+
 
 </style>
 </head>
@@ -493,15 +506,22 @@ async function pollPlayback(){
   }catch(e){/* silence pendant le sondage */}
 }
 let _msTrackId=null,_msState=null,_msPos=null;
+let _anchorSyncing=false;
 function syncAnchor(){
   const a=document.getElementById("msAnchor");if(!a)return;
-  // L'ancrage silencieux reste en lecture tant qu'un titre est chargé dans
-  // cette page, même en pause : le mettre en pause fait jeter la session
-  // média par iOS, et la pochette disparaît de l'écran verrouillé.
-  const shouldPlay=!S.demo.on&&!!S.pb.track&&S.pb.local;
+  // L'ancrage silencieux suit l'état réel : en lecture quand ça joue,
+  // en pause quand c'est en pause. Le laisser jouer en permanence faisait
+  // croire à iOS que ça jouait toujours, et le bouton play/pause de
+  // l'écran verrouillé ne changeait jamais d'état. La pochette est gardée
+  // par les métadonnées Media Session, jamais effacées tant qu'un titre
+  // est chargé, avec playbackState et position réaffirmés après la pause.
+  const playing=S.demo.on?S.demo.playing:S.pb.playing;
+  const shouldPlay=!S.demo.on&&!!S.pb.track&&S.pb.local&&playing;
   a.volume=0;
+  _anchorSyncing=true;
   if(shouldPlay){if(a.paused)a.play().catch(()=>{})}
   else if(!a.paused)a.pause();
+  setTimeout(()=>{_anchorSyncing=false},60);
 }
 function updateMediaSession(){
   syncAnchor();
@@ -522,6 +542,14 @@ function updateMediaSession(){
     }
     const playing=S.demo.on?S.demo.playing:S.pb.playing;
     navigator.mediaSession.playbackState=playing?"playing":"paused";
+    // Au passage en pause, réaffirmer les métadonnées juste après la pause
+    // de l'ancrage : iOS garde ainsi pochette, titre et bouton play.
+    if(!playing&&_msState&&_msState.playing&&_msState.id===t.id){
+      setTimeout(()=>{try{
+        if(!S.pb.track||S.pb.track.id!==t.id||S.pb.playing)return;
+        _msTrackId=null;updateMediaSession();
+      }catch(e){}},80);
+    }
     // Position reposée seulement aux vrais événements (titre, lecture,
     // pause) : entre eux, iOS avance tout seul. La reposer chaque seconde
     // avec une estimation faisait avancer puis reculer la barre.
@@ -557,6 +585,14 @@ function initMediaSession(){
   // au lieu de précédent/suivant sur l'écran verrouillé.
   h("seekbackward",null);h("seekforward",null);
   h("stop",()=>ctl("pause"));
+  // iOS peut aussi pauser/reprendre directement l'élément d'ancrage depuis
+  // l'écran verrouillé : on suit, sauf quand c'est notre propre synchro.
+  const a=document.getElementById("msAnchor");
+  if(a){
+    a.addEventListener("pause",()=>{if(!_anchorSyncing&&!S.demo.on&&S.pb.local&&S.pb.playing)ctl("pause")});
+    a.addEventListener("play",()=>{if(!_anchorSyncing&&!S.demo.on&&S.pb.local&&S.pb.track&&!S.pb.playing)ctl("play")});
+  }
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){pollPlayback();updateMediaSession()}});
 }
 
 /* ---------- Fondu enchaîné ----------
@@ -625,7 +661,7 @@ function setTrack(t){
   else{$("#nowArt").removeAttribute("src");$("#miniArt").style.display="none"}
   $("#nowTitle").textContent=t.name;$("#nowArtist").textContent=artistOf(t);
   $("#miniTitle").textContent=t.name;$("#miniArtist").textContent=artistOf(t);
-  $("#mini").classList.add("show");
+  $("#mini").classList.add("show");document.body.classList.add("has-mini");
   if(changed&&connected()&&t.id&&!String(t.id).startsWith("d")){
     api("/me/library/contains?uris=spotify:track:"+t.id).then(r=>{S.pb.liked=!!(r&&r[0]);renderPlayback()}).catch(()=>{});
     const ims=(t.album&&t.album.images)||[];
@@ -1023,11 +1059,17 @@ async function ctl(action){
       const want=action==="toggle"?!S.pb.playing:action==="play";
       if(!want)cancelFade();
       if(want===S.pb.playing&&action!=="toggle")return;
-      if(S.player&&S.deviceId&&(!S.activeDevice||S.activeDevice.id===S.deviceId)){
-        if(S.player.activateElement)await S.player.activateElement().catch(()=>{});
-        if(want)await S.player.resume();else await S.player.pause();
-      }else await api(want?"/me/player/play":"/me/player/pause",{method:"PUT"});
+      // État optimiste immédiat : le bouton de l'écran verrouillé et le
+      // mini-lecteur basculent tout de suite, sans attendre Spotify.
+      const prevPlaying=S.pb.playing,prevProgress=S.pb.progress,prevAt=S.pb.at;
       S.pb.progress=curProgress();S.pb.playing=want;S.pb.at=Date.now();renderPlayback();
+      try{
+        if(S.player&&S.deviceId&&(!S.activeDevice||S.activeDevice.id===S.deviceId)){
+          if(S.player.activateElement)await S.player.activateElement().catch(()=>{});
+          if(want)await S.player.resume();else await S.player.pause();
+        }else await api(want?"/me/player/play":"/me/player/pause",{method:"PUT"});
+      }catch(e){S.pb.playing=prevPlaying;S.pb.progress=prevProgress;S.pb.at=prevAt;renderPlayback();throw e}
+      S.pb.progress=curProgress();S.pb.at=Date.now();renderPlayback();
     }
     if(action==="next"){cancelFade();
       if(S.seq.dirty&&S.seq.idx+1<S.seq.list.length){await playList(S.seq.list,S.seq.idx+1,null);return}
@@ -1073,7 +1115,7 @@ async function toggleLike(){
 }
 /* ---------- Démo ---------- */
 function startDemo(){S.demo.on=true;show("home");toast("Mode démo : ce ne sont pas tes musiques.")}
-function stopDemo(){S.demo.on=false;S.demo.playing=false;$("#mini").classList.remove("show");show("settings")}
+function stopDemo(){S.demo.on=false;S.demo.playing=false;$("#mini").classList.remove("show");document.body.classList.remove("has-mini");show("settings")}
 function demoStart(i){S.demo.on=true;S.demo.idx=i;S.demo.progress=0;S.demo.at=Date.now();S.demo.playing=true;
   const t=DEMO[i];S.pb.duration=t.duration_ms;setTrack(t);renderPlayback()}
 function demoNext(auto){
