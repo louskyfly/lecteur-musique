@@ -46,3 +46,9 @@ Le jeton de connexion reste dans le navigateur de ton appareil (localStorage). B
 - `index.html` autonome (CSS + JS inline), Spotify Web API + Web Playback SDK (`sdk.scdn.co`).
 - `manifest.webmanifest` + `sw.js` : PWA installable, page en réseau d'abord pour ne jamais rester sur une ancienne version, aucun cache des appels Spotify.
 - Chemins relatifs : fonctionne sous `/lecteur-musique/` sur GitHub Pages.
+
+## Mise à jour 28 déc. 2026
+
+- Migration API Spotify février 2026 : playlists via `/playlists/{id}/items`, likes via `/me/library`, création via `/me/playlists`, recherche limitée à 10 résultats. Les anciens endpoints renvoyaient 403, ce qui empêchait d'ouvrir les playlists.
+- Spotify ne donne plus le contenu des playlists des autres aux applis, ni les meilleurs titres d'un artiste : le lecteur le dit clairement et propose de lancer la playlist sur un appareil.
+- Icônes SVG dessinées, chargement paresseux et par pages, cache d'accueil pour un affichage immédiat.

@@ -1,4 +1,4 @@
-const CACHE = "lecteur-musique-v1";
+const CACHE = "lecteur-musique-v2";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", (e) => {
