@@ -201,10 +201,55 @@ nav button i svg.ic{width:25px;height:25px}
 .qRemove{flex:none;color:var(--mut);padding:8px}
 .qRemove svg.ic{width:19px;height:19px}
 .qSep{color:var(--mut);font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;margin:16px 0 4px}
+.qWrap,.pQWrap{position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y}
+#qList.reordering .qWrap{overflow:visible}
+.qSwipeBg{position:absolute;inset:0;background:#e0243a;color:#fff;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 18px;font-weight:800;font-size:15px;opacity:0}
+.qSwipeBg svg.ic{width:24px;height:24px}
+.qWrap .qRow{position:relative}
+.pQWrap .pQ{position:relative;background:rgba(24,24,30,.92)}
 .qRow.dragging{position:relative;z-index:3;box-shadow:0 14px 34px rgba(0,0,0,.55);border-radius:14px;opacity:.97}
 .devDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-left:6px;vertical-align:middle}
 #mini{touch-action:pan-y}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Glisser un titre de la file vers la gauche : le supprimer.
+   File d'attente et volet « À suivre » du mode soirée, même liste.
+   La poignée de réordonnancement et le défilement vertical restent intacts. */
+(function(){
+  let g=null;
+  document.addEventListener("pointerdown",e=>{
+    const wrap=e.target.closest(".qWrap,.pQWrap");
+    if(!wrap||e.target.closest("[data-qhandle],[data-qremove]"))return;
+    g={wrap,x0:e.clientX,y0:e.clientY,dx:0,lock:false,id:e.pointerId};
+  },{passive:true});
+  document.addEventListener("pointermove",e=>{
+    if(!g||e.pointerId!==g.id)return;
+    const dx=e.clientX-g.x0,dy=e.clientY-g.y0;
+    if(!g.lock){
+      if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)){g=null;return}
+      if(dx<-14&&-dx>Math.abs(dy)*1.4)g.lock=true;else return;
+    }
+    g.dx=Math.min(0,dx);
+    const inner=g.wrap.querySelector(".qRow,.pQ"),bg=g.wrap.querySelector(".qSwipeBg");
+    inner.style.transition="none";inner.style.transform=`translateX(${g.dx}px)`;
+    bg.style.opacity=Math.min(1,-g.dx/90);
+  },{passive:true});
+  const end=async()=>{
+    if(!g)return;const {wrap,dx,lock}=g;g=null;
+    if(!lock)return;
+    const inner=wrap.querySelector(".qRow,.pQ"),bg=wrap.querySelector(".qSwipeBg");
+    window._suppressClickUntil=Date.now()+350;
+    inner.style.transition="transform .25s";
+    if(dx<=-70){
+      inner.style.transform="translateX(-105%)";
+      if(navigator.vibrate)navigator.vibrate(20);
+      const i=+wrap.dataset.qwrap;
+      setTimeout(()=>removeFromQueue(i),190);
+    }else{inner.style.transform="";bg.style.opacity=0}
+  };
+  document.addEventListener("pointerup",end,{passive:true});
+  document.addEventListener("pointercancel",end,{passive:true});
+})();
+
 /* ---------- Mode soirée ---------- */
 #party{position:fixed;inset:0;z-index:45;display:none;overflow:hidden;background:#0b0b0f}
 #party.open{display:block}
@@ -301,12 +346,13 @@ nav button i svg.ic{width:25px;height:25px}
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="M14.5 5 8 12l6.5 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M14.5 3.5a1 1 0 0 1 1.4 0l4.6 4.6a1 1 0 0 1-.7 1.7l-2.3.4-3.4 3.4.3 4.2a1 1 0 0 1-1.7.8L9 14.9l-4.2 4.2a1 1 0 0 1-1.4-1.4l4.2-4.2L3.9 9.8a1 1 0 0 1 .8-1.7l4.2.3 3.4-3.4.4-2.3a1 1 0 0 1 1.8-2.2z" transform="rotate(8 12 12)"/></symbol>
 <symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></g></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></g></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
 <symbol id="i-party" viewBox="0 0 24 24"><path d="M12 2l1.7 5.6L19 5l-2.6 5.3L22 12l-5.6 1.7L19 19l-5.3-2.6L12 22l-1.7-5.6L5 19l2.6-5.3L2 12l5.6-1.7L5 5l5.3 2.6z"/></symbol>
 <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></symbol>
 </defs></svg>
 <div id="bgBlur"></div><div id="bgShade"></div><div id="pageTint"></div>
-<audio id="msAnchor" loop preload="auto" playsinline src="data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"></audio>
+<audio id="msAnchor" loop preload="auto" playsinline src="data:audio/wav;base64,UklGRqQ+AABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YYA+AAAAAAAAAQACAAMAAwAEAAUABgAHAAcACAAJAAoACgALAAwADQANAA4ADwAQABAAEQASABIAEwAUABQAFQAWABYAFwAYABgAGQAZABoAGwAbABwAHAAdAB0AHgAeAB8AHwAgACAAIQAhACIAIgAiACMAIwAjACQAJAAkACUAJQAlACYAJgAmACYAJgAnACcAJwAnACcAJwAnACcAJwAnACcAKAAnACcAJwAnACcAJwAnACcAJwAnACcAJgAmACYAJgAmACUAJQAlACQAJAAkACMAIwAjACIAIgAiACEAIQAgACAAHwAfAB4AHgAdAB0AHAAcABsAGwAaABkAGQAYABgAFwAWABYAFQAUABQAEwASABIAEQAQABAADwAOAA0ADQAMAAsACgAKAAkACAAHAAcABgAFAAQAAwADAAIAAQAAAAAAAAD///7//f/9//z/+//6//n/+f/4//f/9v/2//X/9P/z//P/8v/x//D/8P/v/+7/7v/t/+z/7P/r/+r/6v/p/+j/6P/n/+f/5v/l/+X/5P/k/+P/4//i/+L/4f/h/+D/4P/f/9//3v/e/97/3f/d/93/3P/c/9z/2//b/9v/2v/a/9r/2v/a/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Y/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/a/9r/2v/a/9r/2//b/9v/3P/c/9z/3f/d/93/3v/e/97/3//f/+D/4P/h/+H/4v/i/+P/4//k/+T/5f/l/+b/5//n/+j/6P/p/+r/6v/r/+z/7P/t/+7/7v/v//D/8P/x//L/8//z//T/9f/2//b/9//4//n/+f/6//v//P/9//3//v///wAAAAAAAAEAAgADAAMABAAFAAYABwAHAAgACQAKAAoACwAMAA0ADQAOAA8AEAAQABEAEgASABMAFAAUABUAFgAWABcAGAAYABkAGQAaABsAGwAcABwAHQAdAB4AHgAfAB8AIAAgACEAIQAiACIAIgAjACMAIwAkACQAJAAlACUAJQAmACYAJgAmACYAJwAnACcAJwAnACcAJwAnACcAJwAnACgAJwAnACcAJwAnACcAJwAnACcAJwAnACYAJgAmACYAJgAlACUAJQAkACQAJAAjACMAIwAiACIAIgAhACEAIAAgAB8AHwAeAB4AHQAdABwAHAAbABsAGgAZABkAGAAYABcAFgAWABUAFAAUABMAEgASABEAEAAQAA8ADgANAA0ADAALAAoACgAJAAgABwAHAAYABQAEAAMAAwACAAEAAAAAAAAA///+//3//f/8//v/+v/5//n/+P/3//b/9v/1//T/8//z//L/8f/w//D/7//u/+7/7f/s/+z/6//q/+r/6f/o/+j/5//n/+b/5f/l/+T/5P/j/+P/4v/i/+H/4f/g/+D/3//f/97/3v/e/93/3f/d/9z/3P/c/9v/2//b/9r/2v/a/9r/2v/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2P/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2v/a/9r/2v/a/9v/2//b/9z/3P/c/93/3f/d/97/3v/e/9//3//g/+D/4f/h/+L/4v/j/+P/5P/k/+X/5f/m/+f/5//o/+j/6f/q/+r/6//s/+z/7f/u/+7/7//w//D/8f/y//P/8//0//X/9v/2//f/+P/5//n/+v/7//z//f/9//7///8AAAAAAAABAAIAAwADAAQABQAGAAcABwAIAAkACgAKAAsADAANAA0ADgAPABAAEAARABIAEgATABQAFAAVABYAFgAXABgAGAAZABkAGgAbABsAHAAcAB0AHQAeAB4AHwAfACAAIAAhACEAIgAiACIAIwAjACMAJAAkACQAJQAlACUAJgAmACYAJgAmACcAJwAnACcAJwAnACcAJwAnACcAJwAoACcAJwAnACcAJwAnACcAJwAnACcAJwAmACYAJgAmACYAJQAlACUAJAAkACQAIwAjACMAIgAiACIAIQAhACAAIAAfAB8AHgAeAB0AHQAcABwAGwAbABoAGQAZABgAGAAXABYAFgAVABQAFAATABIAEgARABAAEAAPAA4ADQANAAwACwAKAAoACQAIAAcABwAGAAUABAADAAMAAgABAAAAAAAAAP///v/9//3//P/7//r/+f/5//j/9//2//b/9f/0//P/8//y//H/8P/w/+//7v/u/+3/7P/s/+v/6v/q/+n/6P/o/+f/5//m/+X/5f/k/+T/4//j/+L/4v/h/+H/4P/g/9//3//e/97/3v/d/93/3f/c/9z/3P/b/9v/2//a/9r/2v/a/9r/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9j/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9r/2v/a/9r/2v/b/9v/2//c/9z/3P/d/93/3f/e/97/3v/f/9//4P/g/+H/4f/i/+L/4//j/+T/5P/l/+X/5v/n/+f/6P/o/+n/6v/q/+v/7P/s/+3/7v/u/+//8P/w//H/8v/z//P/9P/1//b/9v/3//j/+f/5//r/+//8//3//f/+////AAAAAAAAAQACAAMAAwAEAAUABgAHAAcACAAJAAoACgALAAwADQANAA4ADwAQABAAEQASABIAEwAUABQAFQAWABYAFwAYABgAGQAZABoAGwAbABwAHAAdAB0AHgAeAB8AHwAgACAAIQAhACIAIgAiACMAIwAjACQAJAAkACUAJQAlACYAJgAmACYAJgAnACcAJwAnACcAJwAnACcAJwAnACcAKAAnACcAJwAnACcAJwAnACcAJwAnACcAJgAmACYAJgAmACUAJQAlACQAJAAkACMAIwAjACIAIgAiACEAIQAgACAAHwAfAB4AHgAdAB0AHAAcABsAGwAaABkAGQAYABgAFwAWABYAFQAUABQAEwASABIAEQAQABAADwAOAA0ADQAMAAsACgAKAAkACAAHAAcABgAFAAQAAwADAAIAAQAAAAAAAAD///7//f/9//z/+//6//n/+f/4//f/9v/2//X/9P/z//P/8v/x//D/8P/v/+7/7v/t/+z/7P/r/+r/6v/p/+j/6P/n/+f/5v/l/+X/5P/k/+P/4//i/+L/4f/h/+D/4P/f/9//3v/e/97/3f/d/93/3P/c/9z/2//b/9v/2v/a/9r/2v/a/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Y/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/a/9r/2v/a/9r/2//b/9v/3P/c/9z/3f/d/93/3v/e/97/3//f/+D/4P/h/+H/4v/i/+P/4//k/+T/5f/l/+b/5//n/+j/6P/p/+r/6v/r/+z/7P/t/+7/7v/v//D/8P/x//L/8//z//T/9f/2//b/9//4//n/+f/6//v//P/9//3//v///wAAAAAAAAEAAgADAAMABAAFAAYABwAHAAgACQAKAAoACwAMAA0ADQAOAA8AEAAQABEAEgASABMAFAAUABUAFgAWABcAGAAYABkAGQAaABsAGwAcABwAHQAdAB4AHgAfAB8AIAAgACEAIQAiACIAIgAjACMAIwAkACQAJAAlACUAJQAmACYAJgAmACYAJwAnACcAJwAnACcAJwAnACcAJwAnACgAJwAnACcAJwAnACcAJwAnACcAJwAnACYAJgAmACYAJgAlACUAJQAkACQAJAAjACMAIwAiACIAIgAhACEAIAAgAB8AHwAeAB4AHQAdABwAHAAbABsAGgAZABkAGAAYABcAFgAWABUAFAAUABMAEgASABEAEAAQAA8ADgANAA0ADAALAAoACgAJAAgABwAHAAYABQAEAAMAAwACAAEAAAAAAAAA///+//3//f/8//v/+v/5//n/+P/3//b/9v/1//T/8//z//L/8f/w//D/7//u/+7/7f/s/+z/6//q/+r/6f/o/+j/5//n/+b/5f/l/+T/5P/j/+P/4v/i/+H/4f/g/+D/3//f/97/3v/e/93/3f/d/9z/3P/c/9v/2//b/9r/2v/a/9r/2v/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2P/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2v/a/9r/2v/a/9v/2//b/9z/3P/c/93/3f/d/97/3v/e/9//3//g/+D/4f/h/+L/4v/j/+P/5P/k/+X/5f/m/+f/5//o/+j/6f/q/+r/6//s/+z/7f/u/+7/7//w//D/8f/y//P/8//0//X/9v/2//f/+P/5//n/+v/7//z//f/9//7///8AAAAAAAABAAIAAwADAAQABQAGAAcABwAIAAkACgAKAAsADAANAA0ADgAPABAAEAARABIAEgATABQAFAAVABYAFgAXABgAGAAZABkAGgAbABsAHAAcAB0AHQAeAB4AHwAfACAAIAAhACEAIgAiACIAIwAjACMAJAAkACQAJQAlACUAJgAmACYAJgAmACcAJwAnACcAJwAnACcAJwAnACcAJwAoACcAJwAnACcAJwAnACcAJwAnACcAJwAmACYAJgAmACYAJQAlACUAJAAkACQAIwAjACMAIgAiACIAIQAhACAAIAAfAB8AHgAeAB0AHQAcABwAGwAbABoAGQAZABgAGAAXABYAFgAVABQAFAATABIAEgARABAAEAAPAA4ADQANAAwACwAKAAoACQAIAAcABwAGAAUABAADAAMAAgABAAAAAAAAAP///v/9//3//P/7//r/+f/5//j/9//2//b/9f/0//P/8//y//H/8P/w/+//7v/u/+3/7P/s/+v/6v/q/+n/6P/o/+f/5//m/+X/5f/k/+T/4//j/+L/4v/h/+H/4P/g/9//3//e/97/3v/d/93/3f/c/9z/3P/b/9v/2//a/9r/2v/a/9r/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9j/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9r/2v/a/9r/2v/b/9v/2//c/9z/3P/d/93/3f/e/97/3v/f/9//4P/g/+H/4f/i/+L/4//j/+T/5P/l/+X/5v/n/+f/6P/o/+n/6v/q/+v/7P/s/+3/7v/u/+//8P/w//H/8v/z//P/9P/1//b/9v/3//j/+f/5//r/+//8//3//f/+////AAAAAAAAAQACAAMAAwAEAAUABgAHAAcACAAJAAoACgALAAwADQANAA4ADwAQABAAEQASABIAEwAUABQAFQAWABYAFwAYABgAGQAZABoAGwAbABwAHAAdAB0AHgAeAB8AHwAgACAAIQAhACIAIgAiACMAIwAjACQAJAAkACUAJQAlACYAJgAmACYAJgAnACcAJwAnACcAJwAnACcAJwAnACcAKAAnACcAJwAnACcAJwAnACcAJwAnACcAJgAmACYAJgAmACUAJQAlACQAJAAkACMAIwAjACIAIgAiACEAIQAgACAAHwAfAB4AHgAdAB0AHAAcABsAGwAaABkAGQAYABgAFwAWABYAFQAUABQAEwASABIAEQAQABAADwAOAA0ADQAMAAsACgAKAAkACAAHAAcABgAFAAQAAwADAAIAAQAAAAAAAAD///7//f/9//z/+//6//n/+f/4//f/9v/2//X/9P/z//P/8v/x//D/8P/v/+7/7v/t/+z/7P/r/+r/6v/p/+j/6P/n/+f/5v/l/+X/5P/k/+P/4//i/+L/4f/h/+D/4P/f/9//3v/e/97/3f/d/93/3P/c/9z/2//b/9v/2v/a/9r/2v/a/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Y/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/a/9r/2v/a/9r/2//b/9v/3P/c/9z/3f/d/93/3v/e/97/3//f/+D/4P/h/+H/4v/i/+P/4//k/+T/5f/l/+b/5//n/+j/6P/p/+r/6v/r/+z/7P/t/+7/7v/v//D/8P/x//L/8//z//T/9f/2//b/9//4//n/+f/6//v//P/9//3//v///wAAAAAAAAEAAgADAAMABAAFAAYABwAHAAgACQAKAAoACwAMAA0ADQAOAA8AEAAQABEAEgASABMAFAAUABUAFgAWABcAGAAYABkAGQAaABsAGwAcABwAHQAdAB4AHgAfAB8AIAAgACEAIQAiACIAIgAjACMAIwAkACQAJAAlACUAJQAmACYAJgAmACYAJwAnACcAJwAnACcAJwAnACcAJwAnACgAJwAnACcAJwAnACcAJwAnACcAJwAnACYAJgAmACYAJgAlACUAJQAkACQAJAAjACMAIwAiACIAIgAhACEAIAAgAB8AHwAeAB4AHQAdABwAHAAbABsAGgAZABkAGAAYABcAFgAWABUAFAAUABMAEgASABEAEAAQAA8ADgANAA0ADAALAAoACgAJAAgABwAHAAYABQAEAAMAAwACAAEAAAAAAAAA///+//3//f/8//v/+v/5//n/+P/3//b/9v/1//T/8//z//L/8f/w//D/7//u/+7/7f/s/+z/6//q/+r/6f/o/+j/5//n/+b/5f/l/+T/5P/j/+P/4v/i/+H/4f/g/+D/3//f/97/3v/e/93/3f/d/9z/3P/c/9v/2//b/9r/2v/a/9r/2v/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2P/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2v/a/9r/2v/a/9v/2//b/9z/3P/c/93/3f/d/97/3v/e/9//3//g/+D/4f/h/+L/4v/j/+P/5P/k/+X/5f/m/+f/5//o/+j/6f/q/+r/6//s/+z/7f/u/+7/7//w//D/8f/y//P/8//0//X/9v/2//f/+P/5//n/+v/7//z//f/9//7///8AAAAAAAABAAIAAwADAAQABQAGAAcABwAIAAkACgAKAAsADAANAA0ADgAPABAAEAARABIAEgATABQAFAAVABYAFgAXABgAGAAZABkAGgAbABsAHAAcAB0AHQAeAB4AHwAfACAAIAAhACEAIgAiACIAIwAjACMAJAAkACQAJQAlACUAJgAmACYAJgAmACcAJwAnACcAJwAnACcAJwAnACcAJwAoACcAJwAnACcAJwAnACcAJwAnACcAJwAmACYAJgAmACYAJQAlACUAJAAkACQAIwAjACMAIgAiACIAIQAhACAAIAAfAB8AHgAeAB0AHQAcABwAGwAbABoAGQAZABgAGAAXABYAFgAVABQAFAATABIAEgARABAAEAAPAA4ADQANAAwACwAKAAoACQAIAAcABwAGAAUABAADAAMAAgABAAAAAAAAAP///v/9//3//P/7//r/+f/5//j/9//2//b/9f/0//P/8//y//H/8P/w/+//7v/u/+3/7P/s/+v/6v/q/+n/6P/o/+f/5//m/+X/5f/k/+T/4//j/+L/4v/h/+H/4P/g/9//3//e/97/3v/d/93/3f/c/9z/3P/b/9v/2//a/9r/2v/a/9r/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9j/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9r/2v/a/9r/2v/b/9v/2//c/9z/3P/d/93/3f/e/97/3v/f/9//4P/g/+H/4f/i/+L/4//j/+T/5P/l/+X/5v/n/+f/6P/o/+n/6v/q/+v/7P/s/+3/7v/u/+//8P/w//H/8v/z//P/9P/1//b/9v/3//j/+f/5//r/+//8//3//f/+////AAAAAAAAAQACAAMAAwAEAAUABgAHAAcACAAJAAoACgALAAwADQANAA4ADwAQABAAEQASABIAEwAUABQAFQAWABYAFwAYABgAGQAZABoAGwAbABwAHAAdAB0AHgAeAB8AHwAgACAAIQAhACIAIgAiACMAIwAjACQAJAAkACUAJQAlACYAJgAmACYAJgAnACcAJwAnACcAJwAnACcAJwAnACcAKAAnACcAJwAnACcAJwAnACcAJwAnACcAJgAmACYAJgAmACUAJQAlACQAJAAkACMAIwAjACIAIgAiACEAIQAgACAAHwAfAB4AHgAdAB0AHAAcABsAGwAaABkAGQAYABgAFwAWABYAFQAUABQAEwASABIAEQAQABAADwAOAA0ADQAMAAsACgAKAAkACAAHAAcABgAFAAQAAwADAAIAAQAAAAAAAAD///7//f/9//z/+//6//n/+f/4//f/9v/2//X/9P/z//P/8v/x//D/8P/v/+7/7v/t/+z/7P/r/+r/6v/p/+j/6P/n/+f/5v/l/+X/5P/k/+P/4//i/+L/4f/h/+D/4P/f/9//3v/e/97/3f/d/93/3P/c/9z/2//b/9v/2v/a/9r/2v/a/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Y/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/a/9r/2v/a/9r/2//b/9v/3P/c/9z/3f/d/93/3v/e/97/3//f/+D/4P/h/+H/4v/i/+P/4//k/+T/5f/l/+b/5//n/+j/6P/p/+r/6v/r/+z/7P/t/+7/7v/v//D/8P/x//L/8//z//T/9f/2//b/9//4//n/+f/6//v//P/9//3//v///wAAAAAAAAEAAgADAAMABAAFAAYABwAHAAgACQAKAAoACwAMAA0ADQAOAA8AEAAQABEAEgASABMAFAAUABUAFgAWABcAGAAYABkAGQAaABsAGwAcABwAHQAdAB4AHgAfAB8AIAAgACEAIQAiACIAIgAjACMAIwAkACQAJAAlACUAJQAmACYAJgAmACYAJwAnACcAJwAnACcAJwAnACcAJwAnACgAJwAnACcAJwAnACcAJwAnACcAJwAnACYAJgAmACYAJgAlACUAJQAkACQAJAAjACMAIwAiACIAIgAhACEAIAAgAB8AHwAeAB4AHQAdABwAHAAbABsAGgAZABkAGAAYABcAFgAWABUAFAAUABMAEgASABEAEAAQAA8ADgANAA0ADAALAAoACgAJAAgABwAHAAYABQAEAAMAAwACAAEAAAAAAAAA///+//3//f/8//v/+v/5//n/+P/3//b/9v/1//T/8//z//L/8f/w//D/7//u/+7/7f/s/+z/6//q/+r/6f/o/+j/5//n/+b/5f/l/+T/5P/j/+P/4v/i/+H/4f/g/+D/3//f/97/3v/e/93/3f/d/9z/3P/c/9v/2//b/9r/2v/a/9r/2v/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2P/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2v/a/9r/2v/a/9v/2//b/9z/3P/c/93/3f/d/97/3v/e/9//3//g/+D/4f/h/+L/4v/j/+P/5P/k/+X/5f/m/+f/5//o/+j/6f/q/+r/6//s/+z/7f/u/+7/7//w//D/8f/y//P/8//0//X/9v/2//f/+P/5//n/+v/7//z//f/9//7///8AAAAAAAABAAIAAwADAAQABQAGAAcABwAIAAkACgAKAAsADAANAA0ADgAPABAAEAARABIAEgATABQAFAAVABYAFgAXABgAGAAZABkAGgAbABsAHAAcAB0AHQAeAB4AHwAfACAAIAAhACEAIgAiACIAIwAjACMAJAAkACQAJQAlACUAJgAmACYAJgAmACcAJwAnACcAJwAnACcAJwAnACcAJwAoACcAJwAnACcAJwAnACcAJwAnACcAJwAmACYAJgAmACYAJQAlACUAJAAkACQAIwAjACMAIgAiACIAIQAhACAAIAAfAB8AHgAeAB0AHQAcABwAGwAbABoAGQAZABgAGAAXABYAFgAVABQAFAATABIAEgARABAAEAAPAA4ADQANAAwACwAKAAoACQAIAAcABwAGAAUABAADAAMAAgABAAAAAAAAAP///v/9//3//P/7//r/+f/5//j/9//2//b/9f/0//P/8//y//H/8P/w/+//7v/u/+3/7P/s/+v/6v/q/+n/6P/o/+f/5//m/+X/5f/k/+T/4//j/+L/4v/h/+H/4P/g/9//3//e/97/3v/d/93/3f/c/9z/3P/b/9v/2//a/9r/2v/a/9r/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9j/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9r/2v/a/9r/2v/b/9v/2//c/9z/3P/d/93/3f/e/97/3v/f/9//4P/g/+H/4f/i/+L/4//j/+T/5P/l/+X/5v/n/+f/6P/o/+n/6v/q/+v/7P/s/+3/7v/u/+//8P/w//H/8v/z//P/9P/1//b/9v/3//j/+f/5//r/+//8//3//f/+////AAAAAAAAAQACAAMAAwAEAAUABgAHAAcACAAJAAoACgALAAwADQANAA4ADwAQABAAEQASABIAEwAUABQAFQAWABYAFwAYABgAGQAZABoAGwAbABwAHAAdAB0AHgAeAB8AHwAgACAAIQAhACIAIgAiACMAIwAjACQAJAAkACUAJQAlACYAJgAmACYAJgAnACcAJwAnACcAJwAnACcAJwAnACcAKAAnACcAJwAnACcAJwAnACcAJwAnACcAJgAmACYAJgAmACUAJQAlACQAJAAkACMAIwAjACIAIgAiACEAIQAgACAAHwAfAB4AHgAdAB0AHAAcABsAGwAaABkAGQAYABgAFwAWABYAFQAUABQAEwASABIAEQAQABAADwAOAA0ADQAMAAsACgAKAAkACAAHAAcABgAFAAQAAwADAAIAAQAAAAAAAAD///7//f/9//z/+//6//n/+f/4//f/9v/2//X/9P/z//P/8v/x//D/8P/v/+7/7v/t/+z/7P/r/+r/6v/p/+j/6P/n/+f/5v/l/+X/5P/k/+P/4//i/+L/4f/h/+D/4P/f/9//3v/e/97/3f/d/93/3P/c/9z/2//b/9v/2v/a/9r/2v/a/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Y/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/a/9r/2v/a/9r/2//b/9v/3P/c/9z/3f/d/93/3v/e/97/3//f/+D/4P/h/+H/4v/i/+P/4//k/+T/5f/l/+b/5//n/+j/6P/p/+r/6v/r/+z/7P/t/+7/7v/v//D/8P/x//L/8//z//T/9f/2//b/9//4//n/+f/6//v//P/9//3//v///wAAAAAAAAEAAgADAAMABAAFAAYABwAHAAgACQAKAAoACwAMAA0ADQAOAA8AEAAQABEAEgASABMAFAAUABUAFgAWABcAGAAYABkAGQAaABsAGwAcABwAHQAdAB4AHgAfAB8AIAAgACEAIQAiACIAIgAjACMAIwAkACQAJAAlACUAJQAmACYAJgAmACYAJwAnACcAJwAnACcAJwAnACcAJwAnACgAJwAnACcAJwAnACcAJwAnACcAJwAnACYAJgAmACYAJgAlACUAJQAkACQAJAAjACMAIwAiACIAIgAhACEAIAAgAB8AHwAeAB4AHQAdABwAHAAbABsAGgAZABkAGAAYABcAFgAWABUAFAAUABMAEgASABEAEAAQAA8ADgANAA0ADAALAAoACgAJAAgABwAHAAYABQAEAAMAAwACAAEAAAAAAAAA///+//3//f/8//v/+v/5//n/+P/3//b/9v/1//T/8//z//L/8f/w//D/7//u/+7/7f/s/+z/6//q/+r/6f/o/+j/5//n/+b/5f/l/+T/5P/j/+P/4v/i/+H/4f/g/+D/3//f/97/3v/e/93/3f/d/9z/3P/c/9v/2//b/9r/2v/a/9r/2v/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2P/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2v/a/9r/2v/a/9v/2//b/9z/3P/c/93/3f/d/97/3v/e/9//3//g/+D/4f/h/+L/4v/j/+P/5P/k/+X/5f/m/+f/5//o/+j/6f/q/+r/6//s/+z/7f/u/+7/7//w//D/8f/y//P/8//0//X/9v/2//f/+P/5//n/+v/7//z//f/9//7///8AAAAAAAABAAIAAwADAAQABQAGAAcABwAIAAkACgAKAAsADAANAA0ADgAPABAAEAARABIAEgATABQAFAAVABYAFgAXABgAGAAZABkAGgAbABsAHAAcAB0AHQAeAB4AHwAfACAAIAAhACEAIgAiACIAIwAjACMAJAAkACQAJQAlACUAJgAmACYAJgAmACcAJwAnACcAJwAnACcAJwAnACcAJwAoACcAJwAnACcAJwAnACcAJwAnACcAJwAmACYAJgAmACYAJQAlACUAJAAkACQAIwAjACMAIgAiACIAIQAhACAAIAAfAB8AHgAeAB0AHQAcABwAGwAbABoAGQAZABgAGAAXABYAFgAVABQAFAATABIAEgARABAAEAAPAA4ADQANAAwACwAKAAoACQAIAAcABwAGAAUABAADAAMAAgABAAAAAAAAAP///v/9//3//P/7//r/+f/5//j/9//2//b/9f/0//P/8//y//H/8P/w/+//7v/u/+3/7P/s/+v/6v/q/+n/6P/o/+f/5//m/+X/5f/k/+T/4//j/+L/4v/h/+H/4P/g/9//3//e/97/3v/d/93/3f/c/9z/3P/b/9v/2//a/9r/2v/a/9r/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9j/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9r/2v/a/9r/2v/b/9v/2//c/9z/3P/d/93/3f/e/97/3v/f/9//4P/g/+H/4f/i/+L/4//j/+T/5P/l/+X/5v/n/+f/6P/o/+n/6v/q/+v/7P/s/+3/7v/u/+//8P/w//H/8v/z//P/9P/1//b/9v/3//j/+f/5//r/+//8//3//f/+////AAAAAAAAAQACAAMAAwAEAAUABgAHAAcACAAJAAoACgALAAwADQANAA4ADwAQABAAEQASABIAEwAUABQAFQAWABYAFwAYABgAGQAZABoAGwAbABwAHAAdAB0AHgAeAB8AHwAgACAAIQAhACIAIgAiACMAIwAjACQAJAAkACUAJQAlACYAJgAmACYAJgAnACcAJwAnACcAJwAnACcAJwAnACcAKAAnACcAJwAnACcAJwAnACcAJwAnACcAJgAmACYAJgAmACUAJQAlACQAJAAkACMAIwAjACIAIgAiACEAIQAgACAAHwAfAB4AHgAdAB0AHAAcABsAGwAaABkAGQAYABgAFwAWABYAFQAUABQAEwASABIAEQAQABAADwAOAA0ADQAMAAsACgAKAAkACAAHAAcABgAFAAQAAwADAAIAAQAAAAAAAAD///7//f/9//z/+//6//n/+f/4//f/9v/2//X/9P/z//P/8v/x//D/8P/v/+7/7v/t/+z/7P/r/+r/6v/p/+j/6P/n/+f/5v/l/+X/5P/k/+P/4//i/+L/4f/h/+D/4P/f/9//3v/e/97/3f/d/93/3P/c/9z/2//b/9v/2v/a/9r/2v/a/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Y/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/a/9r/2v/a/9r/2//b/9v/3P/c/9z/3f/d/93/3v/e/97/3//f/+D/4P/h/+H/4v/i/+P/4//k/+T/5f/l/+b/5//n/+j/6P/p/+r/6v/r/+z/7P/t/+7/7v/v//D/8P/x//L/8//z//T/9f/2//b/9//4//n/+f/6//v//P/9//3//v///wAAAAAAAAEAAgADAAMABAAFAAYABwAHAAgACQAKAAoACwAMAA0ADQAOAA8AEAAQABEAEgASABMAFAAUABUAFgAWABcAGAAYABkAGQAaABsAGwAcABwAHQAdAB4AHgAfAB8AIAAgACEAIQAiACIAIgAjACMAIwAkACQAJAAlACUAJQAmACYAJgAmACYAJwAnACcAJwAnACcAJwAnACcAJwAnACgAJwAnACcAJwAnACcAJwAnACcAJwAnACYAJgAmACYAJgAlACUAJQAkACQAJAAjACMAIwAiACIAIgAhACEAIAAgAB8AHwAeAB4AHQAdABwAHAAbABsAGgAZABkAGAAYABcAFgAWABUAFAAUABMAEgASABEAEAAQAA8ADgANAA0ADAALAAoACgAJAAgABwAHAAYABQAEAAMAAwACAAEAAAAAAAAA///+//3//f/8//v/+v/5//n/+P/3//b/9v/1//T/8//z//L/8f/w//D/7//u/+7/7f/s/+z/6//q/+r/6f/o/+j/5//n/+b/5f/l/+T/5P/j/+P/4v/i/+H/4f/g/+D/3//f/97/3v/e/93/3f/d/9z/3P/c/9v/2//b/9r/2v/a/9r/2v/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2P/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2v/a/9r/2v/a/9v/2//b/9z/3P/c/93/3f/d/97/3v/e/9//3//g/+D/4f/h/+L/4v/j/+P/5P/k/+X/5f/m/+f/5//o/+j/6f/q/+r/6//s/+z/7f/u/+7/7//w//D/8f/y//P/8//0//X/9v/2//f/+P/5//n/+v/7//z//f/9//7///8AAAAAAAABAAIAAwADAAQABQAGAAcABwAIAAkACgAKAAsADAANAA0ADgAPABAAEAARABIAEgATABQAFAAVABYAFgAXABgAGAAZABkAGgAbABsAHAAcAB0AHQAeAB4AHwAfACAAIAAhACEAIgAiACIAIwAjACMAJAAkACQAJQAlACUAJgAmACYAJgAmACcAJwAnACcAJwAnACcAJwAnACcAJwAoACcAJwAnACcAJwAnACcAJwAnACcAJwAmACYAJgAmACYAJQAlACUAJAAkACQAIwAjACMAIgAiACIAIQAhACAAIAAfAB8AHgAeAB0AHQAcABwAGwAbABoAGQAZABgAGAAXABYAFgAVABQAFAATABIAEgARABAAEAAPAA4ADQANAAwACwAKAAoACQAIAAcABwAGAAUABAADAAMAAgABAAAAAAAAAP///v/9//3//P/7//r/+f/5//j/9//2//b/9f/0//P/8//y//H/8P/w/+//7v/u/+3/7P/s/+v/6v/q/+n/6P/o/+f/5//m/+X/5f/k/+T/4//j/+L/4v/h/+H/4P/g/9//3//e/97/3v/d/93/3f/c/9z/3P/b/9v/2//a/9r/2v/a/9r/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9j/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9r/2v/a/9r/2v/b/9v/2//c/9z/3P/d/93/3f/e/97/3v/f/9//4P/g/+H/4f/i/+L/4//j/+T/5P/l/+X/5v/n/+f/6P/o/+n/6v/q/+v/7P/s/+3/7v/u/+//8P/w//H/8v/z//P/9P/1//b/9v/3//j/+f/5//r/+//8//3//f/+////AAAAAAAAAQACAAMAAwAEAAUABgAHAAcACAAJAAoACgALAAwADQANAA4ADwAQABAAEQASABIAEwAUABQAFQAWABYAFwAYABgAGQAZABoAGwAbABwAHAAdAB0AHgAeAB8AHwAgACAAIQAhACIAIgAiACMAIwAjACQAJAAkACUAJQAlACYAJgAmACYAJgAnACcAJwAnACcAJwAnACcAJwAnACcAKAAnACcAJwAnACcAJwAnACcAJwAnACcAJgAmACYAJgAmACUAJQAlACQAJAAkACMAIwAjACIAIgAiACEAIQAgACAAHwAfAB4AHgAdAB0AHAAcABsAGwAaABkAGQAYABgAFwAWABYAFQAUABQAEwASABIAEQAQABAADwAOAA0ADQAMAAsACgAKAAkACAAHAAcABgAFAAQAAwADAAIAAQAAAAAAAAD///7//f/9//z/+//6//n/+f/4//f/9v/2//X/9P/z//P/8v/x//D/8P/v/+7/7v/t/+z/7P/r/+r/6v/p/+j/6P/n/+f/5v/l/+X/5P/k/+P/4//i/+L/4f/h/+D/4P/f/9//3v/e/97/3f/d/93/3P/c/9z/2//b/9v/2v/a/9r/2v/a/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Y/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/a/9r/2v/a/9r/2//b/9v/3P/c/9z/3f/d/93/3v/e/97/3//f/+D/4P/h/+H/4v/i/+P/4//k/+T/5f/l/+b/5//n/+j/6P/p/+r/6v/r/+z/7P/t/+7/7v/v//D/8P/x//L/8//z//T/9f/2//b/9//4//n/+f/6//v//P/9//3//v///wAAAAAAAAEAAgADAAMABAAFAAYABwAHAAgACQAKAAoACwAMAA0ADQAOAA8AEAAQABEAEgASABMAFAAUABUAFgAWABcAGAAYABkAGQAaABsAGwAcABwAHQAdAB4AHgAfAB8AIAAgACEAIQAiACIAIgAjACMAIwAkACQAJAAlACUAJQAmACYAJgAmACYAJwAnACcAJwAnACcAJwAnACcAJwAnACgAJwAnACcAJwAnACcAJwAnACcAJwAnACYAJgAmACYAJgAlACUAJQAkACQAJAAjACMAIwAiACIAIgAhACEAIAAgAB8AHwAeAB4AHQAdABwAHAAbABsAGgAZABkAGAAYABcAFgAWABUAFAAUABMAEgASABEAEAAQAA8ADgANAA0ADAALAAoACgAJAAgABwAHAAYABQAEAAMAAwACAAEAAAAAAAAA///+//3//f/8//v/+v/5//n/+P/3//b/9v/1//T/8//z//L/8f/w//D/7//u/+7/7f/s/+z/6//q/+r/6f/o/+j/5//n/+b/5f/l/+T/5P/j/+P/4v/i/+H/4f/g/+D/3//f/97/3v/e/93/3f/d/9z/3P/c/9v/2//b/9r/2v/a/9r/2v/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2P/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2v/a/9r/2v/a/9v/2//b/9z/3P/c/93/3f/d/97/3v/e/9//3//g/+D/4f/h/+L/4v/j/+P/5P/k/+X/5f/m/+f/5//o/+j/6f/q/+r/6//s/+z/7f/u/+7/7//w//D/8f/y//P/8//0//X/9v/2//f/+P/5//n/+v/7//z//f/9//7///8AAAAAAAABAAIAAwADAAQABQAGAAcABwAIAAkACgAKAAsADAANAA0ADgAPABAAEAARABIAEgATABQAFAAVABYAFgAXABgAGAAZABkAGgAbABsAHAAcAB0AHQAeAB4AHwAfACAAIAAhACEAIgAiACIAIwAjACMAJAAkACQAJQAlACUAJgAmACYAJgAmACcAJwAnACcAJwAnACcAJwAnACcAJwAoACcAJwAnACcAJwAnACcAJwAnACcAJwAmACYAJgAmACYAJQAlACUAJAAkACQAIwAjACMAIgAiACIAIQAhACAAIAAfAB8AHgAeAB0AHQAcABwAGwAbABoAGQAZABgAGAAXABYAFgAVABQAFAATABIAEgARABAAEAAPAA4ADQANAAwACwAKAAoACQAIAAcABwAGAAUABAADAAMAAgABAAAAAAAAAP///v/9//3//P/7//r/+f/5//j/9//2//b/9f/0//P/8//y//H/8P/w/+//7v/u/+3/7P/s/+v/6v/q/+n/6P/o/+f/5//m/+X/5f/k/+T/4//j/+L/4v/h/+H/4P/g/9//3//e/97/3v/d/93/3f/c/9z/3P/b/9v/2//a/9r/2v/a/9r/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9j/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9r/2v/a/9r/2v/b/9v/2//c/9z/3P/d/93/3f/e/97/3v/f/9//4P/g/+H/4f/i/+L/4//j/+T/5P/l/+X/5v/n/+f/6P/o/+n/6v/q/+v/7P/s/+3/7v/u/+//8P/w//H/8v/z//P/9P/1//b/9v/3//j/+f/5//r/+//8//3//f/+////AAAAAAAAAQACAAMAAwAEAAUABgAHAAcACAAJAAoACgALAAwADQANAA4ADwAQABAAEQASABIAEwAUABQAFQAWABYAFwAYABgAGQAZABoAGwAbABwAHAAdAB0AHgAeAB8AHwAgACAAIQAhACIAIgAiACMAIwAjACQAJAAkACUAJQAlACYAJgAmACYAJgAnACcAJwAnACcAJwAnACcAJwAnACcAKAAnACcAJwAnACcAJwAnACcAJwAnACcAJgAmACYAJgAmACUAJQAlACQAJAAkACMAIwAjACIAIgAiACEAIQAgACAAHwAfAB4AHgAdAB0AHAAcABsAGwAaABkAGQAYABgAFwAWABYAFQAUABQAEwASABIAEQAQABAADwAOAA0ADQAMAAsACgAKAAkACAAHAAcABgAFAAQAAwADAAIAAQAAAAAAAAD///7//f/9//z/+//6//n/+f/4//f/9v/2//X/9P/z//P/8v/x//D/8P/v/+7/7v/t/+z/7P/r/+r/6v/p/+j/6P/n/+f/5v/l/+X/5P/k/+P/4//i/+L/4f/h/+D/4P/f/9//3v/e/97/3f/d/93/3P/c/9z/2//b/9v/2v/a/9r/2v/a/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Y/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/a/9r/2v/a/9r/2//b/9v/3P/c/9z/3f/d/93/3v/e/97/3//f/+D/4P/h/+H/4v/i/+P/4//k/+T/5f/l/+b/5//n/+j/6P/p/+r/6v/r/+z/7P/t/+7/7v/v//D/8P/x//L/8//z//T/9f/2//b/9//4//n/+f/6//v//P/9//3//v///wAAAAAAAAEAAgADAAMABAAFAAYABwAHAAgACQAKAAoACwAMAA0ADQAOAA8AEAAQABEAEgASABMAFAAUABUAFgAWABcAGAAYABkAGQAaABsAGwAcABwAHQAdAB4AHgAfAB8AIAAgACEAIQAiACIAIgAjACMAIwAkACQAJAAlACUAJQAmACYAJgAmACYAJwAnACcAJwAnACcAJwAnACcAJwAnACgAJwAnACcAJwAnACcAJwAnACcAJwAnACYAJgAmACYAJgAlACUAJQAkACQAJAAjACMAIwAiACIAIgAhACEAIAAgAB8AHwAeAB4AHQAdABwAHAAbABsAGgAZABkAGAAYABcAFgAWABUAFAAUABMAEgASABEAEAAQAA8ADgANAA0ADAALAAoACgAJAAgABwAHAAYABQAEAAMAAwACAAEAAAAAAAAA///+//3//f/8//v/+v/5//n/+P/3//b/9v/1//T/8//z//L/8f/w//D/7//u/+7/7f/s/+z/6//q/+r/6f/o/+j/5//n/+b/5f/l/+T/5P/j/+P/4v/i/+H/4f/g/+D/3//f/97/3v/e/93/3f/d/9z/3P/c/9v/2//b/9r/2v/a/9r/2v/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2P/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2v/a/9r/2v/a/9v/2//b/9z/3P/c/93/3f/d/97/3v/e/9//3//g/+D/4f/h/+L/4v/j/+P/5P/k/+X/5f/m/+f/5//o/+j/6f/q/+r/6//s/+z/7f/u/+7/7//w//D/8f/y//P/8//0//X/9v/2//f/+P/5//n/+v/7//z//f/9//7///8AAAAAAAABAAIAAwADAAQABQAGAAcABwAIAAkACgAKAAsADAANAA0ADgAPABAAEAARABIAEgATABQAFAAVABYAFgAXABgAGAAZABkAGgAbABsAHAAcAB0AHQAeAB4AHwAfACAAIAAhACEAIgAiACIAIwAjACMAJAAkACQAJQAlACUAJgAmACYAJgAmACcAJwAnACcAJwAnACcAJwAnACcAJwAoACcAJwAnACcAJwAnACcAJwAnACcAJwAmACYAJgAmACYAJQAlACUAJAAkACQAIwAjACMAIgAiACIAIQAhACAAIAAfAB8AHgAeAB0AHQAcABwAGwAbABoAGQAZABgAGAAXABYAFgAVABQAFAATABIAEgARABAAEAAPAA4ADQANAAwACwAKAAoACQAIAAcABwAGAAUABAADAAMAAgABAAAAAAAAAP///v/9//3//P/7//r/+f/5//j/9//2//b/9f/0//P/8//y//H/8P/w/+//7v/u/+3/7P/s/+v/6v/q/+n/6P/o/+f/5//m/+X/5f/k/+T/4//j/+L/4v/h/+H/4P/g/9//3//e/97/3v/d/93/3f/c/9z/3P/b/9v/2//a/9r/2v/a/9r/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9j/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Z/9r/2v/a/9r/2v/b/9v/2//c/9z/3P/d/93/3f/e/97/3v/f/9//4P/g/+H/4f/i/+L/4//j/+T/5P/l/+X/5v/n/+f/6P/o/+n/6v/q/+v/7P/s/+3/7v/u/+//8P/w//H/8v/z//P/9P/1//b/9v/3//j/+f/5//r/+//8//3//f/+////AAAAAAAAAQACAAMAAwAEAAUABgAHAAcACAAJAAoACgALAAwADQANAA4ADwAQABAAEQASABIAEwAUABQAFQAWABYAFwAYABgAGQAZABoAGwAbABwAHAAdAB0AHgAeAB8AHwAgACAAIQAhACIAIgAiACMAIwAjACQAJAAkACUAJQAlACYAJgAmACYAJgAnACcAJwAnACcAJwAnACcAJwAnACcAKAAnACcAJwAnACcAJwAnACcAJwAnACcAJgAmACYAJgAmACUAJQAlACQAJAAkACMAIwAjACIAIgAiACEAIQAgACAAHwAfAB4AHgAdAB0AHAAcABsAGwAaABkAGQAYABgAFwAWABYAFQAUABQAEwASABIAEQAQABAADwAOAA0ADQAMAAsACgAKAAkACAAHAAcABgAFAAQAAwADAAIAAQAAAAAAAAD///7//f/9//z/+//6//n/+f/4//f/9v/2//X/9P/z//P/8v/x//D/8P/v/+7/7v/t/+z/7P/r/+r/6v/p/+j/6P/n/+f/5v/l/+X/5P/k/+P/4//i/+L/4f/h/+D/4P/f/9//3v/e/97/3f/d/93/3P/c/9z/2//b/9v/2v/a/9r/2v/a/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/Y/9n/2f/Z/9n/2f/Z/9n/2f/Z/9n/2f/a/9r/2v/a/9r/2//b/9v/3P/c/9z/3f/d/93/3v/e/97/3//f/+D/4P/h/+H/4v/i/+P/4//k/+T/5f/l/+b/5//n/+j/6P/p/+r/6v/r/+z/7P/t/+7/7v/v//D/8P/x//L/8//z//T/9f/2//b/9//4//n/+f/6//v//P/9//3//v///wAA"></audio>
 <main id="app"></main>
 
 <div id="dock">
@@ -401,7 +447,7 @@ let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add
 const store={get(k,d){try{const v=localStorage.getItem("lm_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){localStorage.setItem("lm_"+k,JSON.stringify(v))},del(k){localStorage.removeItem("lm_"+k)}};
 const SCOPES="user-read-private user-read-email user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private user-follow-read user-follow-modify user-read-playback-state user-modify-playback-state user-read-currently-playing user-read-recently-played user-top-read streaming";
 const S={clientId:store.get("clientId",""),token:store.get("token",null),user:null,playlists:[],albums:[],artists:[],liked:[],view:"home",libTab:"playlists",searchTab:"track",player:null,deviceId:null,sdkReady:false,
-recent:[],topTracks:[],pins:store.get("pins",[]),fade:store.get("fade",{on:true,secs:4}),userVol:store.get("userVol",.7),seq:{list:[],idx:0,contextUri:null},queueAdds:[],likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
+recent:[],topTracks:[],pins:store.get("pins",[]),fade:store.get("fade",{on:true,secs:4}),userVol:store.get("userVol",.7),seq:{list:[],idx:0,contextUri:null},queueAdds:[],wantPlaying:false,likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
 const DEMO=[
 {id:"d1",name:"Golden Hour (démo)",artists:[{name:"Artiste démo"}],duration_ms:214000,uri:"demo:1",grad:"linear-gradient(135deg,#f59e0b,#ef4444)",album:{name:"Démo",images:[]}},
 {id:"d2",name:"Nuit électrique (démo)",artists:[{name:"Artiste démo"}],duration_ms:187000,uri:"demo:2",grad:"linear-gradient(135deg,#334155,#0ea5e9)",album:{name:"Démo",images:[]}},
@@ -494,16 +540,56 @@ window.onSpotifyWebPlaybackSDKReady=()=>{S.sdkReady=true;initPlayer()};
 async function initPlayer(){
   if(!connected()||S.player||!window.Spotify)return;
   S.player=new Spotify.Player({name:"Lecteur Musique (Lou)",getOAuthToken:async cb=>cb(await freshToken()),volume:S.userVol});
-  S.player.addListener("ready",({device_id})=>{S.deviceId=device_id});
-  S.player.addListener("not_ready",()=>{S.deviceId=null});
+  S.player.addListener("ready",({device_id})=>{S.deviceId=device_id;
+    if(_bgCut&&S.wantPlaying)resumeAfterBackground()});
+  S.player.addListener("not_ready",()=>{
+    // Déconnexion SDK (fréquente quand iOS verrouille l'écran) : on ne
+    // coupe rien, on note la coupure et on reconnecte tout seul.
+    if(S.wantPlaying&&S.pb.local&&S.pb.track)
+      _bgCut={trackId:S.pb.track.id,position:curProgress(),at:Date.now()};
+    S.deviceId=null;reconnectPlayer(0)});
   S.player.addListener("initialization_error",()=>toast("Lecteur web non initialisé sur ce navigateur."));
   S.player.addListener("authentication_error",()=>toast("Spotify : authentification du lecteur refusée, reconnecte-toi."));
   S.player.addListener("account_error",()=>{S.deviceId=null;toast("Lecture dans cette page réservée à Premium. Choisis un appareil Spotify Connect pour écouter.");showDevices()});
   S.player.addListener("player_state_changed",st=>{if(st)applySdkState(st)});
   S.player.connect();
 }
+let _bgCut=null,_reconnecting=false;
+function reconnectPlayer(tryN){
+  if(_reconnecting||!S.player||S.deviceId||tryN>5)return;
+  _reconnecting=true;
+  Promise.resolve(S.player.connect()).catch(()=>{}).finally(()=>{_reconnecting=false});
+  setTimeout(()=>{if(!S.deviceId)reconnectPlayer(tryN+1)},2000*(tryN+1));
+}
+async function resumeAfterBackground(){
+  // Au réveil : recalage fondu, reconnexion SDK si besoin, et reprise à la
+  // même position si la lecture a été coupée par le verrouillage. Jamais de
+  // reprise si lou a mis pause lui-même (wantPlaying faux dans ce cas).
+  if(S.demo.on||!connected())return;
+  if(_fade.phase==="in"&&Date.now()-_fade.inStart>=_fade.inDur)cancelFade();
+  if(S.player&&!S.deviceId)reconnectPlayer(0);
+  await pollPlayback();
+  if(!_bgCut||!S.wantPlaying||!S.pb.track)return;
+  const cut=_bgCut;_bgCut=null;
+  if(S.pb.playing)return;
+  try{
+    if(S.player&&S.deviceId){
+      if(S.player.activateElement)await S.player.activateElement().catch(()=>{});
+      await S.player.resume();
+    }else await api("/me/player/play",{method:"PUT"});
+    S.pb.playing=true;S.pb.at=Date.now();renderPlayback();
+    // Si Spotify est reparti du début, revenir où ça s'était coupé.
+    if(S.pb.track.id===cut.trackId&&curProgress()<cut.position-3000&&cut.position>3000)
+      seekTo(cut.position);
+  }catch(e){_bgCut=cut}
+}
 function applySdkState(st){
   if(st.paused)cancelFade();
+  if(st.paused&&S.wantPlaying&&S.pb.track&&(document.hidden||_bgCut)){
+    // Pause subie écran verrouillé : intention gardée, reprise au réveil.
+    if(!_bgCut)_bgCut={trackId:S.pb.track.id,position:st.position,at:Date.now()};
+  }else if(st.paused&&!document.hidden){S.wantPlaying=false;_bgCut=null}
+  if(!st.paused){S.wantPlaying=true;_bgCut=null}
   const t=st.track_window&&st.track_window.current_track;
   S.pb.local=true;S.pb.playing=!st.paused;S.pb.progress=st.position;S.pb.duration=st.duration;S.pb.shuffle=st.shuffle;
   S.pb.repeat=["off","context","track"][st.repeat_mode]||"off";S.pb.at=Date.now();
@@ -518,6 +604,7 @@ async function pollPlayback(){
     const _same=S.pb.track&&S.pb.track.id===d.item.id;
     const _cur=_same?curProgress():0;
     S.pb.playing=d.is_playing;
+    if(d.device&&S.deviceId&&d.device.id===S.deviceId&&!_bgCut)S.wantPlaying=d.is_playing;
     S.pb.progress=(_same&&d.is_playing&&(d.progress_ms||0)<_cur-2500)?_cur:(d.progress_ms||0);
     S.pb.duration=d.item.duration_ms||0;
     S.pb.shuffle=!!d.shuffle_state;S.pb.repeat=d.repeat_state||"off";S.pb.at=Date.now();
@@ -536,8 +623,11 @@ function syncAnchor(){
   // par les métadonnées Media Session, jamais effacées tant qu'un titre
   // est chargé, avec playbackState et position réaffirmés après la pause.
   const playing=S.demo.on?S.demo.playing:S.pb.playing;
-  const shouldPlay=!S.demo.on&&!!S.pb.track&&S.pb.local&&playing;
-  a.volume=0;
+  // L'ancrage suit l'INTENTION : si iOS coupe le SDK écran verrouillé,
+  // l'ancrage continue et garde la session audio + les contrôles vivants.
+  // Pause voulue par lou = wantPlaying faux = ancrage en pause, bouton juste.
+  const shouldPlay=!S.demo.on&&!!S.pb.track&&S.pb.local&&(playing||S.wantPlaying);
+  a.volume=1; // le signal est quasi silencieux (-58 dB), volume 0 tuerait la session iOS
   _anchorSyncing=true;
   if(shouldPlay){if(a.paused)a.play().catch(()=>{})}
   else if(!a.paused)a.pause();
@@ -605,14 +695,28 @@ function initMediaSession(){
   // au lieu de précédent/suivant sur l'écran verrouillé.
   h("seekbackward",null);h("seekforward",null);
   h("stop",()=>ctl("pause"));
-  // iOS peut aussi pauser/reprendre directement l'élément d'ancrage depuis
-  // l'écran verrouillé : on suit, sauf quand c'est notre propre synchro.
+  // iOS met l'ancrage en pause tout seul au verrouillage : ne JAMAIS en
+  // faire une pause Spotify, c'était la coupure dès l'écran éteint. La
+  // vraie pause depuis l'écran verrouillé arrive par le handler Media
+  // Session ci-dessus. Ici on relance juste l'ancrage pour garder la
+  // session, sauf si lou a mis pause lui-même.
   const a=document.getElementById("msAnchor");
   if(a){
-    a.addEventListener("pause",()=>{if(!_anchorSyncing&&!S.demo.on&&S.pb.local&&S.pb.playing)ctl("pause")});
-    a.addEventListener("play",()=>{if(!_anchorSyncing&&!S.demo.on&&S.pb.local&&S.pb.track&&!S.pb.playing)ctl("play")});
+    let lastRestart=0;
+    a.addEventListener("pause",()=>{
+      if(_anchorSyncing||S.demo.on||!S.wantPlaying||!S.pb.local||!S.pb.track)return;
+      if(Date.now()-lastRestart<1500)return;lastRestart=Date.now();
+      setTimeout(()=>{if(S.wantPlaying&&a.paused)a.play().catch(()=>{})},120);
+    });
+    a.addEventListener("play",()=>{if(!_anchorSyncing&&!S.demo.on&&S.pb.local&&S.pb.track&&!S.pb.playing&&!S.wantPlaying)ctl("play")});
   }
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden){pollPlayback();updateMediaSession()}});
+  // Verrouillage / arrière-plan : aucune pause, aucune déconnexion de notre
+  // fait. On restaure juste le volume du fondu (minuteurs gelés par iOS),
+  // et au réveil on se resynchronise et on reprend si ça a été coupé.
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden){cancelFade()}
+    else{resumeAfterBackground();updateMediaSession()}
+  });
 }
 
 /* ---------- Fondu enchaîné ----------
@@ -639,6 +743,7 @@ function cancelFade(){
   if(_fade.phase||_fade.gain<1){_fade.phase=null;applyGain(1,true)}
 }
 function fadeTick(){
+  if(document.hidden){if(_fade.gain<1||_fade.phase)cancelFade();return}
   if(!S.fade.on||_fade.broken){if(_fade.gain<1)cancelFade();return}
   if(!fadeLocal()||!S.pb.playing){if(_fade.gain<1||_fade.phase)cancelFade();return}
   const dur=S.pb.duration||S.pb.track.duration_ms||0;
@@ -661,7 +766,7 @@ function fadeTick(){
   }
 }
 function fadeOnTrackChange(){
-  if(_fade.phase==="out"&&S.fade.on&&fadeLocal()&&S.pb.playing){
+  if(_fade.phase==="out"&&S.fade.on&&fadeLocal()&&S.pb.playing&&!document.hidden){
     _fade.phase="in";_fade.trackId=S.pb.track.id;_fade.inStart=Date.now();
     _fade.inDur=Math.min(S.fade.secs,3)*1000;
     applyGain(.15,true);
@@ -988,6 +1093,7 @@ function viewSettings(){
   </div>
   <h2>Écran verrouillé</h2>
   <div class="card banner">Si la musique joue <b>dans cette page</b> (Premium), titre, pochette et contrôles apparaissent sur l'écran verrouillé Apple. Si elle part sur ton téléphone via Spotify Connect, c'est le téléphone qui les affiche, pas l'iPad. Test : lance un titre ici, attends qu'il joue, verrouille l'iPad, regarde l'écran.</div>
+  <div class="card banner">Écran éteint : le lecteur garde la session audio et reprend tout seul si iOS coupe en arrière-plan, mais une page web n'a pas les droits d'une vraie app, Apple peut quand même suspendre Spotify après un moment. Si ça coupe encore, le contournement fiable : lance la musique sur ton téléphone ou l'Echo Dot avec le bouton Appareils, elle continuera écran éteint et tu la contrôles depuis ici.</div>
   <div class="card banner"><b>Raccourci écran d'accueil.</b> Si ton raccourci ouvre une autre page (par exemple une activité de classe), supprime-le, ouvre <b>louskyfly.github.io/lecteur-musique</b> dans Safari, puis Partager, « Sur l'écran d'accueil ». Le nouveau raccourci aura l'icône blanche à note noire et ouvrira ce lecteur.</div>
   <h2>Limites honnêtes</h2>
   <div class="card banner">L'API publique Spotify ne donne pas : les paroles, la radio et le DJ IA, les téléchargements hors ligne, ni les podcasts complets. Rien de tout ça n'est simulé ici.</div>`;
@@ -1028,6 +1134,7 @@ async function playList(tracks,idx,contextUri){
   // Débloquer l'audio du SDK pendant le toucher, sinon iPad/Safari exige un second play.
   const activation=(S.player&&S.player.activateElement)?S.player.activateElement().catch(()=>{}):Promise.resolve();
   const t=tracks&&tracks[idx||0];
+  S.wantPlaying=true;_bgCut=null;
   if(t){S.loadingTrack=t.id;setTrack(t);S.pb.playing=true;S.pb.progress=0;S.pb.at=Date.now();renderPlayback()}
   try{
     await activation;
@@ -1083,18 +1190,19 @@ async function ctl(action){
   try{
     if(action==="toggle"||action==="play"||action==="pause"){
       const want=action==="toggle"?!S.pb.playing:action==="play";
+      S.wantPlaying=want;if(!want)_bgCut=null;
       if(!want)cancelFade();
       if(want===S.pb.playing&&action!=="toggle")return;
       // État optimiste immédiat : le bouton de l'écran verrouillé et le
       // mini-lecteur basculent tout de suite, sans attendre Spotify.
-      const prevPlaying=S.pb.playing,prevProgress=S.pb.progress,prevAt=S.pb.at;
+      const prevPlaying=S.pb.playing,prevProgress=S.pb.progress,prevAt=S.pb.at,prevWant=S.wantPlaying;
       S.pb.progress=curProgress();S.pb.playing=want;S.pb.at=Date.now();renderPlayback();
       try{
         if(S.player&&S.deviceId&&(!S.activeDevice||S.activeDevice.id===S.deviceId)){
           if(S.player.activateElement)await S.player.activateElement().catch(()=>{});
           if(want)await S.player.resume();else await S.player.pause();
         }else await api(want?"/me/player/play":"/me/player/pause",{method:"PUT"});
-      }catch(e){S.pb.playing=prevPlaying;S.pb.progress=prevProgress;S.pb.at=prevAt;renderPlayback();throw e}
+      }catch(e){S.pb.playing=prevPlaying;S.pb.progress=prevProgress;S.pb.at=prevAt;S.wantPlaying=prevWant;renderPlayback();throw e}
       S.pb.progress=curProgress();S.pb.at=Date.now();renderPlayback();
     }
     if(action==="next"){cancelFade();
@@ -1302,25 +1410,29 @@ function qRowHTML(t,i,cur){
     <span class="qHandle" data-qhandle="${i}" aria-label="Glisser pour réordonner">${icon("grip")}</span>`}
   </div>`;
 }
+async function removeFromQueue(i){
+  if(i<=S.seq.idx)return; /* titre en cours non supprimable */
+  const t=S.seq.list[i];if(!t)return;
+  S.seq.list.splice(i,1);
+  S.queueAdds=S.queueAdds.filter(a=>a.t.id!==t.id);
+  if(window._queueOpen&&$("#modal").classList.contains("open"))renderQueueSheet();
+  if(_partyOn)partyRender();
+  if(S.demo.on){DEMO.splice(0,DEMO.length,...S.seq.list);toast("Retiré de la file : "+t.name);return}
+  const ok=await applyQueueOrder();
+  toast("Retiré de la file : "+t.name+(ok?"":" (ordre gardé ici)"));
+}
 function renderQueueSheet(){
   const cur=S.seq.list[S.seq.idx],up=seqUpcoming();
   openSheet(`<h3>File d'attente</h3>
     ${cur?qRowHTML(cur,S.seq.idx,true):'<p class="empty">Rien en lecture.</p>'}
-    ${up.length?`<div class="qSep">À suivre</div><div id="qList">${up.map((t,i)=>qRowHTML(t,S.seq.idx+1+i,false)).join("")}</div>
-    <p class="sub" style="margin-top:12px">Glisse la poignée pour changer l'ordre, la croix retire un titre. L'ordre choisi s'applique vraiment à la suite.</p>`
+    ${up.length?`<div class="qSep">À suivre</div><div id="qList">${up.map((t,i)=>`<div class="qWrap" data-qwrap="${S.seq.idx+1+i}"><div class="qSwipeBg">${icon("trash")} Supprimer</div>${qRowHTML(t,S.seq.idx+1+i,false)}</div>`).join("")}</div>
+    <p class="sub" style="margin-top:12px">Glisse la poignée pour changer l'ordre, glisse un titre vers la gauche ou touche la croix pour le retirer. L'ordre choisi s'applique vraiment à la suite.</p>`
     :'<p class="empty">Rien après ce titre. Glisse un titre vers la droite dans une liste pour l\'ajouter ici.</p>'}`);
   $("#sheet").querySelectorAll("[data-qplay]").forEach(b=>b.onclick=async()=>{
     const i=+b.dataset.qplay;closeSheet();window._queueOpen=false;
     await playList(S.seq.list,i,null);
   });
-  $("#sheet").querySelectorAll("[data-qremove]").forEach(b=>b.onclick=async()=>{
-    const i=+b.dataset.qremove;const t=S.seq.list[i];
-    S.seq.list.splice(i,1);
-    if(t)S.queueAdds=S.queueAdds.filter(a=>a.t.id!==t.id);
-    renderQueueSheet();
-    const ok=await applyQueueOrder();
-    toast("Retiré de la file : "+(t?t.name:"")+(ok?"":" (ordre gardé ici)"));
-  });
+  $("#sheet").querySelectorAll("[data-qremove]").forEach(b=>b.onclick=()=>removeFromQueue(+b.dataset.qremove));
 }
 async function showQueue(){
   if(S.demo.on){
@@ -1461,7 +1573,7 @@ document.addEventListener("click",e=>{
     const rows=[...list.querySelectorAll(".qRow")];
     d={row,list,rows,from:rows.indexOf(row),to:rows.indexOf(row),
        y0:e.clientY,h:row.offsetHeight,id:e.pointerId};
-    row.classList.add("dragging");
+    row.classList.add("dragging");list.classList.add("reordering");
     try{h.setPointerCapture(e.pointerId)}catch(err){}
   });
   document.addEventListener("pointermove",e=>{
@@ -1520,7 +1632,7 @@ function partyRender(){
   }
   const up=S.demo.on?DEMO.slice(S.demo.idx+1,S.demo.idx+7):seqUpcoming().slice(0,6);
   $("#partyQueueList").innerHTML=up.length?up.map((x,i)=>
-    `<button class="pQ" data-party-play="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}"><span class="n">${i+1}</span>${artHTML(x,100)}<span class="grow"><b>${esc(x.name)}</b><span>${esc(artistOf(x))}</span></span></button>`).join("")
+    `<div class="pQWrap" data-qwrap="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}"><div class="qSwipeBg">${icon("trash")} Supprimer</div><button class="pQ" data-party-play="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}"><span class="n">${i+1}</span>${artHTML(x,100)}<span class="grow"><b>${esc(x.name)}</b><span>${esc(artistOf(x))}</span></span></button></div>`).join("")
     :'<p class="pEmpty">Rien après ce titre. Cherche un titre ci-contre pour l\'ajouter.</p>';
   $("#partyQueueList").querySelectorAll("[data-party-play]").forEach(b=>b.onclick=()=>{
     const i=+b.dataset.partyPlay;
@@ -1530,6 +1642,7 @@ function partyRender(){
 async function partyOpen(){
   if(!S.pb.track){toast("Lance d'abord un titre, puis le mode soirée.");return}
   _partyOn=true;$("#party").classList.add("open");
+  if(S.demo.on)S.seq={list:DEMO.slice(),idx:S.demo.idx,contextUri:null,dirty:false};
   if(!S.demo.on&&connected())await ensureSeq().catch(()=>{});
   partyPlace();partyRender();
   toast("Glisse le trait gris entre les volets pour les déplacer.");
