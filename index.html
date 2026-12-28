@@ -27,7 +27,7 @@ body{overflow-x:hidden}
 #bgBlur{position:fixed;inset:-60px;background-size:cover;background-position:center;filter:blur(70px) saturate(1.5) brightness(.55);opacity:.85;z-index:0;transition:background-image .6s}
 #bgShade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(11,11,15,.25),rgba(11,11,15,.88) 70%);z-index:0}
 #pageTint{position:fixed;inset:-70px;z-index:0;pointer-events:none;opacity:0;transition:opacity .7s ease;background-size:cover;background-position:center;filter:blur(55px) saturate(1.35)}
-main{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px 218px}
+main{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px 118px}
 h1{font-size:34px;margin:6px 0 4px;letter-spacing:-.5px;padding-right:56px}
 h2{font-size:22px;margin:28px 0 12px;letter-spacing:-.3px}
 .sub{color:var(--mut);font-size:15px;margin:0 0 8px}
@@ -73,23 +73,26 @@ input::placeholder{color:rgba(255,255,255,.45)}
 @media(max-width:560px){.hero{flex-direction:column;align-items:flex-start}.hero img,.hero .ph{width:210px;height:210px}}
 .actions{display:flex;gap:11px;flex-wrap:wrap;margin:14px 0}
 .empty{color:var(--mut);padding:26px 6px;font-size:15px;line-height:1.5}
-nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;max-width:832px;margin:0 auto;background:rgba(28,28,34,.72);backdrop-filter:blur(28px) saturate(1.6);-webkit-backdrop-filter:blur(28px) saturate(1.6);border:1px solid rgba(255,255,255,.16);border-radius:30px;box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);padding:6px}
-nav .in{display:flex;gap:4px}
-nav button{flex:1;padding:8px 0 5px;color:var(--mut);font-size:11px;font-weight:600;border-radius:24px;min-height:54px}
+#dock{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:stretch;background:rgba(28,28,34,.72);backdrop-filter:blur(28px) saturate(1.6);-webkit-backdrop-filter:blur(28px) saturate(1.6);border:1px solid rgba(255,255,255,.16);border-radius:28px;box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);overflow:hidden}
+nav{flex:1 1 auto;min-width:0;padding:6px}
+body.has-mini nav{flex:0 0 44%}
+nav .in{position:relative;display:flex;gap:4px;height:100%}
+#navBubble{position:absolute;top:0;bottom:0;left:0;border-radius:22px;background:rgba(250,45,72,.18);box-shadow:inset 0 0 0 1px rgba(250,45,72,.28);transition:transform .38s cubic-bezier(.32,.72,.24,1),width .38s cubic-bezier(.32,.72,.24,1),opacity .25s;pointer-events:none}
+nav button{position:relative;z-index:1;flex:1;padding:8px 0 5px;color:var(--mut);font-size:11px;font-weight:600;border-radius:22px;min-height:54px;transition:color .25s}
 nav button i{display:block;font-style:normal;font-size:23px;line-height:1.15}
-nav button.on{color:var(--acc);background:rgba(250,45,72,.16)}
+nav button.on{color:var(--acc)}
 #dotsBtn{position:fixed;top:calc(14px + env(safe-area-inset-top));right:max(16px,calc((100vw - 860px)/2 + 18px));z-index:31;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(28,28,34,.62);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 26px rgba(0,0,0,.45);color:#fff}
 #dotsBtn svg.ic{width:24px;height:24px}
 #dotsBtn.on{color:var(--acc);background:rgba(250,45,72,.18)}
 #dotsBtn.hide{display:none}
-#mini{position:fixed;left:14px;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:29;max-width:840px;margin:0 auto;display:none;align-items:center;gap:12px;padding:9px 12px;border-radius:18px;background:rgba(34,34,40,.82);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);border:1px solid var(--line);box-shadow:0 14px 38px rgba(0,0,0,.5)}
+#mini{position:relative;flex:1 1 auto;min-width:0;display:none;align-items:center;gap:10px;padding:8px 14px 11px;border-left:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.035)}
 #mini.show{display:flex}
 #mini img,#mini .ph{width:48px;height:48px;border-radius:9px;object-fit:cover;flex:none;font-size:20px}
 #mini .grow{flex:1;min-width:0;text-align:left}
 #mini b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
 #mini span{color:var(--mut);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mini .ctl{font-size:27px;padding:6px}
-#miniBar{position:absolute;left:14px;right:14px;bottom:3px;height:3px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+#miniBar{position:absolute;left:14px;right:14px;bottom:4px;height:3px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
 #miniBar i{display:block;height:100%;width:0;background:#fff}
 #now{position:fixed;inset:0;z-index:40;transform:translateY(103%);transition:transform .45s cubic-bezier(.32,.72,.24,1);overflow:hidden;background:#111}
 #now.open{transform:none}
@@ -122,7 +125,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 .sheet .item{display:flex;width:100%;align-items:center;gap:13px;text-align:left;padding:14px 8px;font-size:17px;border-bottom:1px solid var(--line)}
 .sheet .item:last-child{border-bottom:0}
 .sheet .item span{color:var(--mut);font-size:14px}
-#toast{position:fixed;left:50%;bottom:calc(196px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:60;background:rgba(40,40,46,.95);border:1px solid var(--line);padding:12px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:60;background:rgba(40,40,46,.95);border:1px solid var(--line);padding:12px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:sp 0.8s linear infinite;margin:36px auto}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -211,31 +214,40 @@ nav button i svg.ic{width:25px;height:25px}
 #partyTop{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;right:16px;z-index:5;display:flex;justify-content:space-between;gap:10px}
 .partyBtn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;background:rgba(28,28,34,.66);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:15px}
 .partyBtn svg.ic{width:19px;height:19px}
-.pWin{position:absolute;z-index:3;border-radius:26px;background:rgba(24,24,30,.58);backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);border:1px solid rgba(255,255,255,.17);box-shadow:0 24px 60px rgba(0,0,0,.55);padding:8px 20px 20px;touch-action:none}
-.pWin.dragging{box-shadow:0 34px 80px rgba(0,0,0,.7);border-color:rgba(255,255,255,.35)}
-.pGrab{height:30px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;margin:0 -20px}
-.pGrab i{display:block;width:52px;height:5px;border-radius:5px;background:rgba(255,255,255,.45)}
-.pWin h3{margin:2px 0 12px;font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.75)}
-#partyWinNow{width:min(430px,88vw);text-align:center}
-#partyArt{width:min(100%,300px);aspect-ratio:1;object-fit:cover;border-radius:20px;box-shadow:0 22px 54px rgba(0,0,0,.6);display:block;margin:0 auto}
-#partyTitle{font-size:clamp(26px,4.5vw,38px);font-weight:800;line-height:1.15;margin:16px 0 4px}
-#partyArtist{font-size:clamp(17px,2.6vw,22px);color:rgba(255,255,255,.78);margin:0 0 14px}
+#partyPanels{position:absolute;left:14px;right:14px;top:calc(72px + env(safe-area-inset-top));bottom:calc(14px + env(safe-area-inset-bottom));z-index:3;display:flex;align-items:stretch;--split:46%}
+.pPanel{min-width:0;border-radius:26px;background:rgba(24,24,30,.58);backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);border:1px solid rgba(255,255,255,.17);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+#partyLeft{flex:0 0 var(--split);overflow:auto;padding:20px;text-align:center;display:flex;flex-direction:column;justify-content:center;touch-action:pan-y}
+#partyRight{flex:1 1 auto;display:flex;flex-direction:column;overflow:hidden;padding:6px 20px 16px}
+#partyDivider{flex:0 0 30px;display:flex;align-items:center;justify-content:center;cursor:ew-resize;touch-action:none}
+#partyDivider i{display:block;width:6px;height:64px;border-radius:6px;background:rgba(255,255,255,.5);box-shadow:0 4px 16px rgba(0,0,0,.45);transition:background .2s,transform .2s}
+#partyDivider.dragging i{background:#fff;transform:scaleY(1.18)}
+.pBox{min-height:0;display:flex;flex-direction:column;transition:flex-grow .45s cubic-bezier(.32,.72,.24,1)}
+#partyWinQueue{flex:1.35 1 0}
+#partyWinSearch{flex:.65 1 0;border-top:1px solid rgba(255,255,255,.13);padding-top:12px;margin-top:10px}
+#partyRight.searching #partyWinQueue{flex:.42 1 0}
+#partyRight.searching #partyWinSearch{flex:1.6 1 0}
+.pHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pCloseSearch{display:none;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;align-items:center;justify-content:center;flex:none}
+.pCloseSearch svg.ic{width:17px;height:17px}
+#partyRight.searching .pCloseSearch{display:flex}
+.pPanel h3{margin:8px 0 10px;font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.75)}
+#partyArt{width:min(100%,42vh,340px);aspect-ratio:1;object-fit:cover;border-radius:20px;box-shadow:0 22px 54px rgba(0,0,0,.6);display:block;margin:0 auto}
+#partyTitle{font-size:clamp(22px,3.6vw,36px);font-weight:800;line-height:1.15;margin:14px 0 4px;overflow-wrap:anywhere}
+#partyArtist{font-size:clamp(15px,2.2vw,21px);color:rgba(255,255,255,.78);margin:0 0 12px}
 #partyBar{height:5px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden;margin:0 4px}
 #partyBar i{display:block;height:100%;width:0;background:#fff;border-radius:5px}
-.partyCtl{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:10px}
+.partyCtl{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:8px}
 .partyCtl button{color:#fff;padding:8px}
-.partyCtl svg.ic{width:40px;height:40px}
-.partyCtl .big svg.ic{width:76px;height:76px}
-#partyWinQueue{width:min(460px,88vw)}
-.pQ{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:11px 6px;border-bottom:1px solid rgba(255,255,255,.12);color:#fff}
+.partyCtl svg.ic{width:38px;height:38px}
+.partyCtl .big svg.ic{width:70px;height:70px}
+.pQ{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:10px 6px;border-bottom:1px solid rgba(255,255,255,.12);color:#fff}
 .pQ:last-child{border-bottom:0}
-.pQ img,.pQ .ph{width:54px;height:54px;border-radius:10px;object-fit:cover;flex:none}
+.pQ img,.pQ .ph{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none}
 .pQ .grow{flex:1;min-width:0}
-.pQ b{display:block;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pQ span{display:block;font-size:15px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pQ b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pQ span{display:block;font-size:14.5px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pQ .n{font-size:15px;font-weight:800;color:rgba(255,255,255,.55);flex:none}
-#partyWinSearch{width:min(430px,88vw)}
-#partyQ{width:100%;padding:14px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font-size:17px;outline:none}
+#partyQ{width:100%;padding:13px 17px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font-size:17px;outline:none;flex:none}
 #partyQ::placeholder{color:rgba(255,255,255,.55)}
 .pRes{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.1);color:#fff}
 .pRes:last-child{border-bottom:0}
@@ -246,25 +258,24 @@ nav button i svg.ic{width:25px;height:25px}
 .pRes .add{flex:none;width:40px;height:40px;border-radius:50%;background:var(--green);color:#062b14;display:flex;align-items:center;justify-content:center}
 .pRes .add svg.ic{width:21px;height:21px}
 .pEmpty{color:rgba(255,255,255,.72);font-size:16px;margin:8px 2px}
-#partyQueueList,#partyResults{max-height:44vh;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#partyQueueList,#partyResults{flex:1;min-height:0;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+@media(max-width:640px){#partyPanels{left:8px;right:8px;top:calc(66px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom))}#partyLeft{padding:14px 10px}#partyRight{padding:4px 12px 10px}#partyDivider{flex-basis:22px}.pQ b{font-size:15px}.pQ img,.pQ .ph{width:40px;height:40px}.partyCtl{gap:12px}.partyCtl svg.ic{width:30px;height:30px}.partyCtl .big svg.ic{width:54px;height:54px}}
 @media(prefers-reduced-motion:reduce){#partyBg{animation:none}}
-#btnParty{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;z-index:5;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;background:rgba(250,45,72,.92);color:#fff;font-weight:800;font-size:16px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
-#btnParty svg.ic{width:20px;height:20px}
+#btnParty{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:5;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(28,28,34,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.2);color:#fff}
+#btnParty svg.ic{width:21px;height:21px}
 
-/* Barre à gauche + mini-lecteur à droite, même ligne, même hauteur (grand écran) */
-@media(min-width:900px){
-  main{padding-bottom:132px}
-  #toast{bottom:calc(104px + env(safe-area-inset-bottom))}
-  body.has-mini nav{left:14px;right:auto;width:min(560px,57vw);max-width:none;margin:0}
-  #mini{left:auto;right:14px;width:min(420px,40vw);max-width:none;margin:0;bottom:calc(12px + env(safe-area-inset-bottom));height:66px;padding:9px 12px;border-radius:24px;gap:9px}
-  #mini img,#mini .ph{width:44px;height:44px}
-  #mini .ctl{padding:5px}
-  #mini .ctl svg.ic{width:24px;height:24px}
-  #mini b{font-size:14px}#mini span{font-size:12.5px}
+/* Téléphone / portrait étroit : mini-lecteur collé au-dessus de la nav,
+   un seul bloc pleine largeur. */
+@media(max-width:700px){
+  #dock{flex-direction:column-reverse}
+  body.has-mini nav{flex:none}
+  #mini{border-left:0;border-bottom:1px solid rgba(255,255,255,.14);padding:8px 14px 11px}
+  #mini img,#mini .ph{width:42px;height:42px}
+  main{padding-bottom:196px}
+  body:not(.has-mini) main{padding-bottom:118px}
+  #toast{bottom:calc(188px + env(safe-area-inset-bottom))}
 }
-@media(min-width:900px) and (max-width:1080px){#miniPrev{display:none}}
-
-
+@media(min-width:701px) and (max-width:900px){#miniPrev{display:none}}
 </style>
 </head>
 <body>
@@ -298,6 +309,12 @@ nav button i svg.ic{width:25px;height:25px}
 <audio id="msAnchor" loop preload="auto" playsinline src="data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"></audio>
 <main id="app"></main>
 
+<div id="dock">
+<nav><div class="in"><span id="navBubble" aria-hidden="true"></span>
+  <button data-view="home" class="on"><i><svg class="ic"><use href="#i-home"/></svg></i>Accueil</button>
+  <button data-view="library"><i><svg class="ic"><use href="#i-library"/></svg></i>Bibliothèque</button>
+  <button data-view="search"><i><svg class="ic"><use href="#i-search"/></svg></i>Recherche</button>
+</div></nav>
 <div id="mini">
   <img id="miniArt" alt="">
   <button class="grow" id="miniOpen"><b id="miniTitle"></b><span id="miniArtist"></span></button>
@@ -307,16 +324,14 @@ nav button i svg.ic{width:25px;height:25px}
   <div id="miniBar"><i></i></div>
 </div>
 
+</div>
+
 <button id="dotsBtn" aria-label="Réglages"><svg class="ic"><use href="#i-dots"/></svg></button>
-<nav><div class="in">
-  <button data-view="home" class="on"><i><svg class="ic"><use href="#i-home"/></svg></i>Accueil</button>
-  <button data-view="library"><i><svg class="ic"><use href="#i-library"/></svg></i>Bibliothèque</button>
-  <button data-view="search"><i><svg class="ic"><use href="#i-search"/></svg></i>Recherche</button>
-</div></nav>
+
 
 <section id="now" aria-label="Lecture en cours">
   <div id="nowBg"></div>
-  <button id="btnParty" aria-label="Mode soirée"><svg class="ic"><use href="#i-party"/></svg>Soirée</button>
+  <button id="btnParty" aria-label="Mode soirée" title="Mode soirée"><svg class="ic"><use href="#i-party"/></svg></button>
   <div id="nowIn">
     <div class="grab"></div>
     <div id="nowArtWrap"><img id="nowArt" alt="Pochette"></div>
@@ -348,8 +363,8 @@ nav button i svg.ic{width:25px;height:25px}
     <button class="partyBtn" id="partyReset">Réinitialiser la disposition</button>
     <button class="partyBtn" id="partyClose"><svg class="ic"><use href="#i-x"/></svg> Quitter</button>
   </div>
-  <div class="pWin" id="partyWinNow" data-win="now">
-    <div class="pGrab" aria-label="Glisser pour déplacer"><i></i></div>
+  <div id="partyPanels">
+  <section class="pPanel" id="partyLeft" aria-label="Lecture">
     <img id="partyArt" alt="Pochette">
     <div id="partyTitle">—</div>
     <p id="partyArtist">—</p>
@@ -359,17 +374,19 @@ nav button i svg.ic{width:25px;height:25px}
       <button class="big" id="partyPlay" aria-label="Lecture ou pause"><svg class="ic"><use href="#i-play"/></svg></button>
       <button id="partyNext" aria-label="Suivant"><svg class="ic"><use href="#i-next"/></svg></button>
     </div>
-  </div>
-  <div class="pWin" id="partyWinQueue" data-win="queue">
-    <div class="pGrab" aria-label="Glisser pour déplacer"><i></i></div>
-    <h3>À suivre</h3>
-    <div id="partyQueueList"></div>
-  </div>
-  <div class="pWin" id="partyWinSearch" data-win="search">
-    <div class="pGrab" aria-label="Glisser pour déplacer"><i></i></div>
-    <h3>Ajouter un titre</h3>
-    <input type="search" id="partyQ" placeholder="Chercher un titre…" autocomplete="off">
-    <div id="partyResults"></div>
+  </section>
+  <div id="partyDivider" role="separator" aria-label="Glisser pour déplacer les volets"><i></i></div>
+  <section class="pPanel" id="partyRight" aria-label="File et recherche">
+    <div class="pBox" id="partyWinQueue">
+      <h3>À suivre</h3>
+      <div id="partyQueueList"></div>
+    </div>
+    <div class="pBox" id="partyWinSearch">
+      <div class="pHead"><h3>Ajouter un titre</h3><button class="pCloseSearch" id="partySearchClose" aria-label="Fermer la recherche"><svg class="ic"><use href="#i-x"/></svg></button></div>
+      <input type="search" id="partyQ" placeholder="Chercher un titre…" autocomplete="off">
+      <div id="partyResults"></div>
+    </div>
+  </section>
   </div>
 </section>
 <div id="modal"><div class="sheet" id="sheet"></div></div>
@@ -711,7 +728,11 @@ setInterval(()=>{if(!document.hidden)pollPlayback()},8000);
 /* ---------- Vues ---------- */
 function setPageTint(css){const el=$("#pageTint");if(!el)return;if(css){el.style.backgroundImage=css;el.style.opacity="1"}else{el.style.opacity="0";setTimeout(()=>{if(el.style.opacity==="0")el.style.backgroundImage=""},750)}}
 const LIKED_TINT="linear-gradient(180deg,rgba(96,72,240,.38) 0%,rgba(80,56,240,.24) 30%,rgba(59,42,143,.13) 58%,rgba(11,11,15,.03) 85%,rgba(11,11,15,0) 100%)";
-function show(view){window._detailOpen=false;setPageTint(null);S.view=view;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
+function moveBubble(){const b=document.querySelector("nav button.on"),bub=$("#navBubble");if(!bub)return;
+  if(!b){bub.style.opacity="0";return}
+  bub.style.opacity="1";bub.style.width=b.offsetWidth+"px";bub.style.transform=`translateX(${b.offsetLeft}px)`}
+addEventListener("resize",()=>requestAnimationFrame(moveBubble));
+function show(view){window._detailOpen=false;setPageTint(null);S.view=view;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===view));requestAnimationFrame(moveBubble);
   const db=$("#dotsBtn");if(db){db.classList.remove("hide");db.classList.toggle("on",view==="settings")}
   ({home:viewHome,library:viewLibrary,search:viewSearch,settings:viewSettings}[view]||viewHome)();window.scrollTo(0,0)}
 function demoBanner(){return S.demo.on?`<div class="card banner"><b>Mode démo.</b> Ce ne sont pas tes musiques : connecte Spotify dans Réglages pour tes vraies playlists.</div>`:""}
@@ -944,7 +965,7 @@ function detailView(obj,title,sub,tracks,contextUri,opts={}){window._detailOpen=
 }
 function viewSettings(){
   app.innerHTML=`<h1>Réglages</h1>
-  <div class="actions"><button class="btn" id="settingsParty" style="background:var(--acc);color:#fff">${icon("party")} Mode soirée</button></div>
+  <div class="actions"><button class="btn ghost" id="settingsParty">${icon("party")} Mode soirée</button></div>
   <div class="card banner"><b>Connexion Spotify.</b> Crée une app gratuite sur developer.spotify.com, ajoute l'adresse de redirection ci-dessous, puis colle ton Client ID ici. C'est un identifiant public, pas un mot de passe.</div>
   <p class="sub">Adresse de redirection à déclarer dans ton app Spotify :</p>
   <div class="card banner" style="word-break:break-all">${esc(redirectUri())}</div>
@@ -1481,16 +1502,11 @@ document.addEventListener("click",e=>{
    Fond animé aux couleurs de la pochette + fenêtres déplaçables par le
    trait gris. Positions mémorisées en proportions de l'écran, donc
    valables en portrait comme en paysage. */
-let _partyOn=false,_partyZ=4;
-const partyDefaults=()=>innerWidth>innerHeight?{now:{x:.03,y:.1},queue:{x:.55,y:.1},search:{x:.55,y:.6}}:{now:{x:.04,y:.07},queue:{x:.04,y:.56},search:{x:.5,y:.56}};
+let _partyOn=false;
+const partySplitDefault=()=>innerWidth>innerHeight?.46:.5;
 function partyPlace(){
-  const pos=Object.assign(partyDefaults(),store.get("partyPos",{}));
-  document.querySelectorAll(".pWin").forEach(w=>{
-    const p=pos[w.dataset.win]||{x:.05,y:.12};
-    const maxX=Math.max(0,innerWidth-w.offsetWidth-8),maxY=Math.max(0,innerHeight-w.offsetHeight-8);
-    w.style.left=Math.min(maxX,Math.max(4,p.x*innerWidth))+"px";
-    w.style.top=Math.min(maxY,Math.max(4,p.y*innerHeight))+"px";
-  });
+  const split=Math.min(.68,Math.max(.3,store.get("partySplit",partySplitDefault())));
+  $("#partyPanels").style.setProperty("--split",(split*100)+"%");
 }
 function partyRender(){
   if(!_partyOn)return;
@@ -1516,12 +1532,12 @@ async function partyOpen(){
   _partyOn=true;$("#party").classList.add("open");
   if(!S.demo.on&&connected())await ensureSeq().catch(()=>{});
   partyPlace();partyRender();
-  toast("Glisse les fenêtres par le trait gris.");
+  toast("Glisse le trait gris entre les volets pour les déplacer.");
 }
 function partyClose(){_partyOn=false;$("#party").classList.remove("open")}
 $("#btnParty").onclick=partyOpen;
 $("#partyClose").onclick=partyClose;
-$("#partyReset").onclick=()=>{store.del("partyPos");partyPlace();toast("Disposition réinitialisée.")};
+$("#partyReset").onclick=()=>{store.del("partySplit");partyPlace();partySearchExpand(false);toast("Disposition réinitialisée.")};
 $("#partyPlay").onclick=()=>ctl("toggle");
 $("#partyNext").onclick=()=>ctl("next");
 $("#partyPrev").onclick=()=>ctl("prev");
@@ -1529,33 +1545,37 @@ addEventListener("resize",()=>{if(_partyOn)partyPlace()});
 document.addEventListener("visibilitychange",()=>{
   const bg=$("#partyBg");if(bg)bg.style.animationPlayState=document.hidden?"paused":"running";
 });
-/* Déplacement des fenêtres par le trait gris. */
+/* Trait gris entre les volets : glisser horizontal seulement. */
 (function(){
   let d=null;
-  document.addEventListener("pointerdown",e=>{
-    const grab=e.target.closest(".pGrab");if(!grab||!_partyOn)return;
-    const w=grab.closest(".pWin");if(!w)return;
-    e.preventDefault();
-    d={w,dx:e.clientX-w.offsetLeft,dy:e.clientY-w.offsetTop,id:e.pointerId};
-    w.classList.add("dragging");w.style.zIndex=++_partyZ;
-    try{grab.setPointerCapture(e.pointerId)}catch(err){}
+  const div=$("#partyDivider"),panels=$("#partyPanels");
+  div.addEventListener("pointerdown",e=>{
+    if(!_partyOn)return;e.preventDefault();
+    d={id:e.pointerId};div.classList.add("dragging");
+    try{div.setPointerCapture(e.pointerId)}catch(err){}
   });
-  document.addEventListener("pointermove",e=>{
+  div.addEventListener("pointermove",e=>{
     if(!d||e.pointerId!==d.id)return;
-    const maxX=innerWidth-d.w.offsetWidth-4,maxY=innerHeight-d.w.offsetHeight-4;
-    d.w.style.left=Math.max(4,Math.min(maxX,e.clientX-d.dx))+"px";
-    d.w.style.top=Math.max(4,Math.min(maxY,e.clientY-d.dy))+"px";
+    const r=panels.getBoundingClientRect();
+    const split=Math.min(.68,Math.max(.3,(e.clientX-r.left)/r.width));
+    panels.style.setProperty("--split",(split*100)+"%");
+    d.split=split;
   },{passive:true});
   const end=e=>{
     if(!d||e.pointerId!==d.id)return;
-    const pos=Object.assign(partyDefaults(),store.get("partyPos",{}));
-    pos[d.w.dataset.win]={x:d.w.offsetLeft/innerWidth,y:d.w.offsetTop/innerHeight};
-    store.set("partyPos",pos);
-    d.w.classList.remove("dragging");d=null;
+    if(d.split)store.set("partySplit",d.split);
+    div.classList.remove("dragging");d=null;
   };
-  document.addEventListener("pointerup",end,{passive:true});
-  document.addEventListener("pointercancel",end,{passive:true});
+  div.addEventListener("pointerup",end,{passive:true});
+  div.addEventListener("pointercancel",end,{passive:true});
 })();
+/* Recherche soirée : toucher le champ agrandit la recherche et réduit
+   À suivre au-dessus ; fermer rend l'espace. */
+function partySearchExpand(on){$("#partyRight").classList.toggle("searching",!!on)}
+$("#partyQ").addEventListener("focus",()=>partySearchExpand(true));
+$("#partyWinSearch").addEventListener("pointerdown",()=>partySearchExpand(true));
+$("#partySearchClose").onclick=()=>{const q=$("#partyQ");q.value="";$("#partyResults").innerHTML="";q.blur();partySearchExpand(false)};
+$("#partyQ").addEventListener("blur",()=>{if(!$("#partyQ").value.trim())partySearchExpand(false)});
 /* Recherche rapide soirée : toucher + ajoute à la file. */
 let _partyDeb=null;
 $("#partyQ").addEventListener("input",e=>{
