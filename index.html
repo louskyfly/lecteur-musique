@@ -6,6 +6,15 @@
 <meta name="theme-color" content="#0b0b0f">
 <title>Lecteur Musique</title>
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Musique">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-167.png">
+<link rel="apple-touch-icon" sizes="152x152" href="apple-touch-icon-152.png">
+<link rel="apple-touch-icon" sizes="120x120" href="apple-touch-icon-120.png">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://api.spotify.com">
 <link rel="preconnect" href="https://i.scdn.co">
@@ -25,7 +34,7 @@ button{font:inherit;color:var(--txt);background:none;border:0;cursor:pointer}
 button:active{transform:scale(.96)}
 button{transition:transform .12s}
 .card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:16px}
 .tile{text-align:left;padding:0;background:none}
 .tile img,.tile .ph{width:100%;aspect-ratio:1;border-radius:16px;object-fit:cover;display:block;box-shadow:0 12px 32px rgba(0,0,0,.45)}
 .tile b{display:block;margin-top:9px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -130,8 +139,9 @@ nav button i svg.ic{width:25px;height:25px}
 #nowTitle,#nowArtist{flex:none;line-height:1.3}
 .rail{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 14px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .rail::-webkit-scrollbar{display:none}
-.rail .tile{flex:0 0 158px;scroll-snap-align:start}
-.rail .tile.big{flex-basis:196px}
+.rail .tile{flex:0 0 126px;scroll-snap-align:start}
+.rail .tile.big{flex-basis:146px}
+@media(max-width:560px){.rail .tile{flex-basis:112px}.rail .tile.big{flex-basis:128px}}
 .rail .tile.round img,.rail .tile.round .ph{border-radius:50%}
 .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin:16px 0 6px}
 .quick button{display:flex;align-items:center;gap:11px;text-align:left;padding:11px;border-radius:15px;background:var(--glass);border:1px solid var(--line);font-weight:700;font-size:15px;min-height:64px}
@@ -175,6 +185,7 @@ nav button i svg.ic{width:25px;height:25px}
 <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></symbol>
 </defs></svg>
 <div id="bgBlur"></div><div id="bgShade"></div>
+<audio id="msAnchor" loop preload="auto" playsinline src="data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"></audio>
 <main id="app"></main>
 
 <div id="mini">
@@ -332,7 +343,7 @@ async function initPlayer(){
 }
 function applySdkState(st){
   const t=st.track_window&&st.track_window.current_track;
-  S.pb.playing=!st.paused;S.pb.progress=st.position;S.pb.duration=st.duration;S.pb.shuffle=st.shuffle;
+  S.pb.local=true;S.pb.playing=!st.paused;S.pb.progress=st.position;S.pb.duration=st.duration;S.pb.shuffle=st.shuffle;
   S.pb.repeat=["off","context","track"][st.repeat_mode]||"off";S.pb.at=Date.now();
   if(t)setTrack({id:t.id,name:t.name,uri:t.uri,artists:t.artists,album:t.album,duration_ms:st.duration});
   renderPlayback();
@@ -344,16 +355,33 @@ async function pollPlayback(){
     if(!d||!d.item)return;
     S.pb.playing=d.is_playing;S.pb.progress=d.progress_ms||0;S.pb.duration=d.item.duration_ms||0;
     S.pb.shuffle=!!d.shuffle_state;S.pb.repeat=d.repeat_state||"off";S.pb.at=Date.now();
-    if(d.device)S.activeDevice=d.device;
+    if(d.device){S.activeDevice=d.device;S.pb.local=!!(S.deviceId&&d.device.id===S.deviceId)}
     setTrack(d.item);renderPlayback();
   }catch(e){/* silence pendant le sondage */}
 }
+let _msTrackId=null;
+function syncAnchor(){
+  const a=document.getElementById("msAnchor");if(!a)return;
+  const shouldPlay=!S.demo.on&&S.pb.playing&&S.pb.local;
+  a.volume=0;
+  if(shouldPlay){if(a.paused)a.play().catch(()=>{})}
+  else if(!a.paused)a.pause();
+}
 function updateMediaSession(){
+  syncAnchor();
   if(!("mediaSession" in navigator)||!S.pb.track)return;
-  const t=S.pb.track,imgs=((t.album&&t.album.images)||t.images||[]).filter(i=>i.url);
-  try{navigator.mediaSession.metadata=new MediaMetadata({title:t.name||"",artist:artistOf(t),album:(t.album&&t.album.name)||"",
-    artwork:imgs.map(i=>({src:i.url,sizes:(i.width||512)+"x"+(i.height||i.width||512),type:"image/jpeg"}))});
-  navigator.mediaSession.playbackState=(S.demo.on?S.demo.playing:S.pb.playing)?"playing":"paused";}catch(e){}
+  const t=S.pb.track;
+  try{
+    if(_msTrackId!==t.id){
+      _msTrackId=t.id;
+      const imgs=((t.album&&t.album.images)||t.images||[]).filter(i=>i.url)
+        .slice().sort((a,b)=>(a.width||0)-(b.width||0));
+      navigator.mediaSession.metadata=new MediaMetadata({title:t.name||"",artist:artistOf(t),album:(t.album&&t.album.name)||"",
+        artwork:imgs.map(i=>({src:i.url,sizes:(i.width||512)+"x"+(i.height||i.width||512),type:/\.png($|\?)/.test(i.url)?"image/png":"image/jpeg"}))});
+    }
+    navigator.mediaSession.playbackState=(S.demo.on?S.demo.playing:S.pb.playing)?"playing":"paused";
+  }catch(e){}
+  updatePositionState();
 }
 function updatePositionState(){
   if(!("mediaSession" in navigator)||!("setPositionState" in navigator.mediaSession)||!S.pb.track)return;
@@ -656,7 +684,8 @@ function viewSettings(){
   <h2>Lecture</h2>
   <div class="card banner">Lire directement dans cette page demande <b>Spotify Premium</b>. Sans Premium, tu peux quand même parcourir tes playlists et contrôler tes appareils Spotify Connect avec le bouton Appareils pendant la lecture.</div>
   <h2>Écran verrouillé</h2>
-  <div class="card banner">Si la musique joue <b>dans cette page</b> (Premium), titre, pochette et contrôles apparaissent sur l'écran verrouillé Apple. Si elle part sur ton téléphone via Spotify Connect, c'est le téléphone qui les affiche, pas l'iPad.</div>
+  <div class="card banner">Si la musique joue <b>dans cette page</b> (Premium), titre, pochette et contrôles apparaissent sur l'écran verrouillé Apple. Si elle part sur ton téléphone via Spotify Connect, c'est le téléphone qui les affiche, pas l'iPad. Test : lance un titre ici, attends qu'il joue, verrouille l'iPad, regarde l'écran.</div>
+  <div class="card banner"><b>Raccourci écran d'accueil.</b> Si ton raccourci ouvre une autre page (par exemple une activité de classe), supprime-le, ouvre <b>louskyfly.github.io/lecteur-musique</b> dans Safari, puis Partager, « Sur l'écran d'accueil ». Le nouveau raccourci aura l'icône rouge et ouvrira ce lecteur.</div>
   <h2>Limites honnêtes</h2>
   <div class="card banner">L'API publique Spotify ne donne pas : les paroles, la radio et le DJ IA, les téléchargements hors ligne, ni les podcasts complets. Rien de tout ça n'est simulé ici.</div>`;
   const cid=$("#cid");cid.addEventListener("change",()=>{S.clientId=cid.value.trim();store.set("clientId",S.clientId);toast("Client ID enregistré sur cet appareil.")});
@@ -921,7 +950,7 @@ $("#nowArt").addEventListener("click",()=>$("#now").classList.remove("open"));
   await handleCallback();
   if(connected()){initPlayer();pollPlayback()}
   show("home");
-  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(()=>{});
 })();
 </script>
 </body>
