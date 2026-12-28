@@ -288,7 +288,7 @@ let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add
 const store={get(k,d){try{const v=localStorage.getItem("lm_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){localStorage.setItem("lm_"+k,JSON.stringify(v))},del(k){localStorage.removeItem("lm_"+k)}};
 const SCOPES="user-read-private user-read-email user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private user-follow-read user-follow-modify user-read-playback-state user-modify-playback-state user-read-currently-playing user-read-recently-played user-top-read streaming";
 const S={clientId:store.get("clientId",""),token:store.get("token",null),user:null,playlists:[],albums:[],artists:[],liked:[],view:"home",libTab:"playlists",searchTab:"track",player:null,deviceId:null,sdkReady:false,
-recent:[],topTracks:[],pins:store.get("pins",[]),seq:{list:[],idx:0,contextUri:null},queueAdds:[],likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
+recent:[],topTracks:[],pins:store.get("pins",[]),fade:store.get("fade",{on:true,secs:4}),userVol:store.get("userVol",.7),seq:{list:[],idx:0,contextUri:null},queueAdds:[],likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
 const DEMO=[
 {id:"d1",name:"Golden Hour (démo)",artists:[{name:"Artiste démo"}],duration_ms:214000,uri:"demo:1",grad:"linear-gradient(135deg,#f59e0b,#ef4444)",album:{name:"Démo",images:[]}},
 {id:"d2",name:"Nuit électrique (démo)",artists:[{name:"Artiste démo"}],duration_ms:187000,uri:"demo:2",grad:"linear-gradient(135deg,#334155,#0ea5e9)",album:{name:"Démo",images:[]}},
@@ -380,7 +380,7 @@ async function loadLikedPage(first){
 window.onSpotifyWebPlaybackSDKReady=()=>{S.sdkReady=true;initPlayer()};
 async function initPlayer(){
   if(!connected()||S.player||!window.Spotify)return;
-  S.player=new Spotify.Player({name:"Lecteur Musique (Lou)",getOAuthToken:async cb=>cb(await freshToken()),volume:.7});
+  S.player=new Spotify.Player({name:"Lecteur Musique (Lou)",getOAuthToken:async cb=>cb(await freshToken()),volume:S.userVol});
   S.player.addListener("ready",({device_id})=>{S.deviceId=device_id});
   S.player.addListener("not_ready",()=>{S.deviceId=null});
   S.player.addListener("initialization_error",()=>toast("Lecteur web non initialisé sur ce navigateur."));
@@ -390,6 +390,7 @@ async function initPlayer(){
   S.player.connect();
 }
 function applySdkState(st){
+  if(st.paused)cancelFade();
   const t=st.track_window&&st.track_window.current_track;
   S.pb.local=true;S.pb.playing=!st.paused;S.pb.progress=st.position;S.pb.duration=st.duration;S.pb.shuffle=st.shuffle;
   S.pb.repeat=["off","context","track"][st.repeat_mode]||"off";S.pb.at=Date.now();
@@ -477,11 +478,68 @@ function initMediaSession(){
   h("seekbackward",null);h("seekforward",null);
   h("stop",()=>ctl("pause"));
 }
+
+/* ---------- Fondu enchaîné ----------
+   Le SDK Spotify ne donne qu'un seul flux : un vrai fondu croisé de deux
+   titres est impossible dans une page. On fait le fondu propre possible :
+   baisse progressive du volume en fin de titre, remontée douce au début
+   du suivant. Uniquement quand la musique joue dans cette page ; sur un
+   appareil Connect, aucun fondu (pas de volume local trompeur).
+   Le gain est calculé depuis l'horloge, jamais accumulé pas à pas :
+   un minuteur ralenti par iOS écran verrouillé se recale tout seul au
+   prochain événement, et le volume utilisateur est toujours restauré. */
+let _fade={gain:1,phase:null,trackId:null,inStart:0,inDur:0,applied:1,broken:false};
+const fadeLocal=()=>!S.demo.on&&S.pb.local&&S.player&&S.deviceId&&S.pb.track;
+function applyGain(g,force){
+  g=Math.max(0,Math.min(1,g));_fade.gain=g;
+  if(!fadeLocal()||_fade.broken)return;
+  const v=S.userVol*g;
+  if(!force&&Math.abs(v-_fade.applied)<.008)return;
+  _fade.applied=v;
+  S.player.setVolume(v).catch(()=>{if(!_fade.broken){_fade.broken=true;_fade.phase=null;
+    S.player.setVolume(S.userVol).catch(()=>{});toast("Fondu désactivé : Spotify refuse le réglage du volume ici.")}});
+}
+function cancelFade(){
+  if(_fade.phase||_fade.gain<1){_fade.phase=null;applyGain(1,true)}
+}
+function fadeTick(){
+  if(!S.fade.on||_fade.broken){if(_fade.gain<1)cancelFade();return}
+  if(!fadeLocal()||!S.pb.playing){if(_fade.gain<1||_fade.phase)cancelFade();return}
+  const dur=S.pb.duration||S.pb.track.duration_ms||0;
+  if(!dur)return;
+  const total=Math.min(S.fade.secs*1000,dur/4);
+  if(_fade.phase==="in"&&_fade.trackId===S.pb.track.id){
+    const k=Math.min(1,(Date.now()-_fade.inStart)/_fade.inDur);
+    // Remontée douce, départ pas à zéro pour ne pas manger l'attaque.
+    applyGain(.15+.85*Math.sin(k*Math.PI/2));
+    if(k>=1){_fade.phase=null;applyGain(1,true)}
+    return;
+  }
+  const remaining=dur-curProgress();
+  if(remaining>0&&remaining<=total){
+    _fade.phase="out";_fade.trackId=S.pb.track.id;
+    applyGain(Math.sin((remaining/total)*(Math.PI/2)));
+  }else if(_fade.phase==="out"&&_fade.trackId===S.pb.track.id){
+    // Seek en arrière ou durée révisée : on ressort du fondu proprement.
+    cancelFade();
+  }
+}
+function fadeOnTrackChange(){
+  if(_fade.phase==="out"&&S.fade.on&&fadeLocal()&&S.pb.playing){
+    _fade.phase="in";_fade.trackId=S.pb.track.id;_fade.inStart=Date.now();
+    _fade.inDur=Math.min(S.fade.secs,3)*1000;
+    applyGain(.15,true);
+    // Filet de sécurité : volume restauré quoi qu'il arrive.
+    setTimeout(()=>{if(_fade.phase==="in"&&Date.now()-_fade.inStart>=_fade.inDur)cancelFade()},_fade.inDur+600);
+  }else if(_fade.gain<1)cancelFade();
+}
+setInterval(fadeTick,120);
 function setTrack(t){
   const changed=!S.pb.track||S.pb.track.id!==t.id;
   if(changed&&S.seq.list.length){const i=S.seq.list.findIndex(x=>x.id===t.id);if(i>=0)S.seq.idx=i}
   if(changed)S.queueAdds=S.queueAdds.filter(a=>a.t.id!==t.id);
   S.pb.track=t;
+  if(changed)fadeOnTrackChange();
   const u=imgOf(t,640);
   if(u){$("#bgBlur").style.backgroundImage=`url("${u}")`;$("#nowBg").style.backgroundImage=`url("${u}")`;$("#nowArt").src=u;$("#miniArt").src=imgOf(t,300)||u;$("#miniArt").style.display=""}
   else{$("#nowArt").removeAttribute("src");$("#miniArt").style.display="none"}
@@ -778,6 +836,13 @@ function viewSettings(){
   </div>
   <h2>Lecture</h2>
   <div class="card banner">Lire directement dans cette page demande <b>Spotify Premium</b>. Sans Premium, tu peux quand même parcourir tes playlists et contrôler tes appareils Spotify Connect avec le bouton Appareils pendant la lecture.</div>
+  <h2>Fondu entre les titres</h2>
+  <div class="card banner">Baisse douce du volume en fin de titre, remontée au début du suivant. Spotify ne donne qu'un seul flux dans une page, donc pas de vrai fondu croisé des deux titres à la fois. Le fondu marche quand la musique joue <b>dans cette page</b> ; sur un appareil Connect, il est désactivé pour ne pas toucher au volume de l'autre appareil.</div>
+  <div class="chips" id="fadeChips">
+    <button class="chip ${S.fade.on?"on":""}" data-fade="on">Activé</button>
+    <button class="chip ${!S.fade.on?"on":""}" data-fade="off">Désactivé</button>
+    ${[2,4,6].map(n=>`<button class="chip ${S.fade.secs===n?"on":""}" data-fadesecs="${n}">${n} s</button>`).join("")}
+  </div>
   <h2>Écran verrouillé</h2>
   <div class="card banner">Si la musique joue <b>dans cette page</b> (Premium), titre, pochette et contrôles apparaissent sur l'écran verrouillé Apple. Si elle part sur ton téléphone via Spotify Connect, c'est le téléphone qui les affiche, pas l'iPad. Test : lance un titre ici, attends qu'il joue, verrouille l'iPad, regarde l'écran.</div>
   <div class="card banner"><b>Raccourci écran d'accueil.</b> Si ton raccourci ouvre une autre page (par exemple une activité de classe), supprime-le, ouvre <b>louskyfly.github.io/lecteur-musique</b> dans Safari, puis Partager, « Sur l'écran d'accueil ». Le nouveau raccourci aura l'icône blanche à note noire et ouvrira ce lecteur.</div>
@@ -787,6 +852,10 @@ function viewSettings(){
   const login=$("#login");if(login)login.onclick=()=>{S.clientId=cid.value.trim();store.set("clientId",S.clientId);connect()};
   const logout=$("#logout");if(logout)logout.onclick=()=>{store.del("token");S.token=null;S.user=null;S.playlists=[];toast("Déconnecté de Spotify.");show("settings")};
   $("#demoBtn").onclick=()=>{S.demo.on?stopDemo():startDemo()};
+  $("#fadeChips").querySelectorAll("[data-fade]").forEach(b=>b.onclick=()=>{
+    S.fade.on=b.dataset.fade==="on";store.set("fade",S.fade);if(!S.fade.on)cancelFade();viewSettings()});
+  $("#fadeChips").querySelectorAll("[data-fadesecs]").forEach(b=>b.onclick=()=>{
+    S.fade.secs=+b.dataset.fadesecs;S.fade.on=true;store.set("fade",S.fade);viewSettings()});
 }
 
 /* ---------- Lecture ---------- */
@@ -808,6 +877,7 @@ async function playOnDevice(dev,tracks,idx,contextUri){
   await api("/me/player/play?device_id="+dev,{method:"PUT",body:JSON.stringify(body)});
 }
 async function playList(tracks,idx,contextUri){
+  cancelFade();
   if(S.demo.on){demoStart(idx);return}
   if(tracks&&tracks.length)S.seq={list:tracks.slice(),idx:idx||0,contextUri:contextUri||null,dirty:false};
   if((!tracks||!tracks.length)&&!contextUri)return;
@@ -869,6 +939,7 @@ async function ctl(action){
   try{
     if(action==="toggle"||action==="play"||action==="pause"){
       const want=action==="toggle"?!S.pb.playing:action==="play";
+      if(!want)cancelFade();
       if(want===S.pb.playing&&action!=="toggle")return;
       if(S.player&&S.deviceId&&(!S.activeDevice||S.activeDevice.id===S.deviceId)){
         if(S.player.activateElement)await S.player.activateElement().catch(()=>{});
@@ -876,10 +947,10 @@ async function ctl(action){
       }else await api(want?"/me/player/play":"/me/player/pause",{method:"PUT"});
       S.pb.progress=curProgress();S.pb.playing=want;S.pb.at=Date.now();renderPlayback();
     }
-    if(action==="next"){
+    if(action==="next"){cancelFade();
       if(S.seq.dirty&&S.seq.idx+1<S.seq.list.length){await playList(S.seq.list,S.seq.idx+1,null);return}
       await api("/me/player/next",{method:"POST"});setTimeout(pollPlayback,700)}
-    if(action==="prev"){
+    if(action==="prev"){cancelFade();
       if(S.seq.dirty&&curProgress()<3000&&S.seq.idx>0){await playList(S.seq.list,S.seq.idx-1,null);return}
       await api("/me/player/previous",{method:"POST"});setTimeout(pollPlayback,700)}
   }catch(e){
@@ -898,13 +969,15 @@ async function cycleRepeat(){
   try{await api("/me/player/repeat?state="+next,{method:"PUT"});S.pb.repeat=next;renderPlayback()}catch(e){toast(e.message)}
 }
 async function seekTo(ms){
+  cancelFade();
   if(S.demo.on){S.demo.progress=ms;S.demo.at=Date.now();updatePositionState(true);return}
   try{await api("/me/player/seek?position_ms="+Math.round(ms),{method:"PUT"});S.pb.progress=ms;S.pb.at=Date.now();updatePositionState(true)}catch(e){toast(e.message)}
 }
 async function setVolume(v){
   if(S.demo.on)return;
+  S.userVol=v/100;store.set("userVol",S.userVol);
   try{
-    if(S.player&&S.deviceId)await S.player.setVolume(v/100);
+    if(fadeLocal()){_fade.applied=S.userVol*_fade.gain;await S.player.setVolume(_fade.applied)}
     else await api("/me/player/volume?volume_percent="+v,{method:"PUT"});
   }catch(e){toast("Volume non réglable sur cet appareil.")}
 }
@@ -1135,6 +1208,7 @@ $("#btnShuffle").onclick=()=>setShuffle(!(S.demo.on?S.demo.shuffle:S.pb.shuffle)
 $("#btnRepeat").onclick=cycleRepeat;$("#btnLike").onclick=toggleLike;
 $("#btnDevices").onclick=showDevices;$("#btnQueue").onclick=showQueue;
 $("#seek").addEventListener("change",e=>{const dur=S.demo.on?(S.pb.track?S.pb.track.duration_ms:0):S.pb.duration;seekTo(dur*e.target.value/1000)});
+$("#vol").value=Math.round(S.userVol*100);
 $("#vol").addEventListener("change",e=>setVolume(+e.target.value));
 let touchY=null;
 $("#now").addEventListener("touchstart",e=>{touchY=e.touches[0].clientY},{passive:true});
