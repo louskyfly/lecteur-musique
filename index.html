@@ -34,11 +34,12 @@ button{font:inherit;color:var(--txt);background:none;border:0;cursor:pointer}
 button:active{transform:scale(.96)}
 button{transition:transform .12s}
 .card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.grid .tile{min-width:0;width:100%}
 .grid .tile b{font-size:13px;margin-top:6px}.grid .tile span{font-size:11.5px}
 @media(max-width:360px){.grid{grid-template-columns:repeat(3,1fr)}}
 .tile{text-align:left;padding:0;background:none}
-.tile img,.tile .ph{width:100%;aspect-ratio:1;border-radius:16px;object-fit:cover;display:block;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.tile img,.tile .ph,.tile .likedArt{width:100%;aspect-ratio:1;border-radius:16px;object-fit:cover;display:block;box-shadow:0 12px 32px rgba(0,0,0,.45)}
 .tile b{display:block;margin-top:9px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile span{color:var(--mut);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ph{display:flex;align-items:center;justify-content:center;font-size:44px;color:rgba(255,255,255,.85)}
@@ -139,7 +140,7 @@ nav button i svg.ic{width:25px;height:25px}
 #nowArtWrap{display:flex;align-items:center;justify-content:center;min-height:0;padding:6px 0}
 #nowArt{width:auto;height:auto;max-width:min(100%,560px);max-height:100%;aspect-ratio:1;margin:0}
 #nowTitle,#nowArtist{flex:none;line-height:1.3}
-.homeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:2px 0 6px}
+.homeGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:2px 0 6px}
 .homeGrid .tile{min-width:0}
 .homeGrid .tile img,.homeGrid .tile .ph{border-radius:11px}
 .homeGrid .tile b{margin-top:6px;font-size:12.5px;line-height:1.25}
@@ -147,7 +148,7 @@ nav button i svg.ic{width:25px;height:25px}
 .homeGrid .tile:nth-child(n+9){display:none}
 .homeGrid.expanded .tile:nth-child(n+9){display:block}
 .homeGrid .tile.round img,.homeGrid .tile.round .ph{border-radius:50%}
-@media(max-width:560px){.homeGrid{grid-template-columns:repeat(4,1fr);gap:9px}.homeGrid .tile b{font-size:11.5px}.homeGrid .tile span{font-size:10.5px}}
+@media(max-width:560px){.homeGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.homeGrid .tile b{font-size:11.5px}.homeGrid .tile span{font-size:10.5px}}
 @media(max-width:360px){.homeGrid{grid-template-columns:repeat(3,1fr)}}
 .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin:16px 0 6px}
 .quick button{display:flex;align-items:center;gap:11px;text-align:left;padding:11px;border-radius:15px;background:var(--glass);border:1px solid var(--line);font-weight:700;font-size:15px;min-height:64px}
@@ -393,16 +394,23 @@ async function pollPlayback(){
   try{
     const d=await api("/me/player");
     if(!d||!d.item)return;
-    S.pb.playing=d.is_playing;S.pb.progress=d.progress_ms||0;S.pb.duration=d.item.duration_ms||0;
+    const _same=S.pb.track&&S.pb.track.id===d.item.id;
+    const _cur=_same?curProgress():0;
+    S.pb.playing=d.is_playing;
+    S.pb.progress=(_same&&d.is_playing&&(d.progress_ms||0)<_cur-2500)?_cur:(d.progress_ms||0);
+    S.pb.duration=d.item.duration_ms||0;
     S.pb.shuffle=!!d.shuffle_state;S.pb.repeat=d.repeat_state||"off";S.pb.at=Date.now();
     if(d.device){S.activeDevice=d.device;S.pb.local=!!(S.deviceId&&d.device.id===S.deviceId)}
     setTrack(d.item);renderPlayback();
   }catch(e){/* silence pendant le sondage */}
 }
-let _msTrackId=null;
+let _msTrackId=null,_msState=null,_msPos=null;
 function syncAnchor(){
   const a=document.getElementById("msAnchor");if(!a)return;
-  const shouldPlay=!S.demo.on&&S.pb.playing&&S.pb.local;
+  // L'ancrage silencieux reste en lecture tant qu'un titre est chargé dans
+  // cette page, même en pause : le mettre en pause fait jeter la session
+  // média par iOS, et la pochette disparaît de l'écran verrouillé.
+  const shouldPlay=!S.demo.on&&!!S.pb.track&&S.pb.local;
   a.volume=0;
   if(shouldPlay){if(a.paused)a.play().catch(()=>{})}
   else if(!a.paused)a.pause();
@@ -424,15 +432,32 @@ function updateMediaSession(){
       if(!artwork.length)artwork.push({src:location.origin+location.pathname.replace(/[^/]*$/,"")+"icon-512.png",sizes:"512x512",type:"image/png"});
       navigator.mediaSession.metadata=new MediaMetadata({title:t.name||"",artist:artistOf(t),album:(t.album&&t.album.name)||"",artwork});
     }
-    navigator.mediaSession.playbackState=(S.demo.on?S.demo.playing:S.pb.playing)?"playing":"paused";
+    const playing=S.demo.on?S.demo.playing:S.pb.playing;
+    navigator.mediaSession.playbackState=playing?"playing":"paused";
+    // Position reposée seulement aux vrais événements (titre, lecture,
+    // pause) : entre eux, iOS avance tout seul. La reposer chaque seconde
+    // avec une estimation faisait avancer puis reculer la barre.
+    if(!_msState||_msState.id!==t.id||_msState.playing!==playing){
+      _msState={id:t.id,playing};updatePositionState();
+    }
   }catch(e){}
-  updatePositionState();
 }
-function updatePositionState(){
+function updatePositionState(force){
   if(!("mediaSession" in navigator)||!("setPositionState" in navigator.mediaSession)||!S.pb.track)return;
   const dur=(S.demo.on?S.pb.track.duration_ms:(S.pb.duration||S.pb.track.duration_ms||0))/1000;
   if(!dur||!isFinite(dur))return;
-  try{navigator.mediaSession.setPositionState({duration:dur,playbackRate:1,position:Math.min(curProgress()/1000,dur)})}catch(e){}
+  const playing=S.demo.on?S.demo.playing:S.pb.playing;
+  const pos=Math.max(0,Math.min(curProgress()/1000,dur));
+  // Jamais de retour arrière hors seek explicite : le sondage Spotify
+  // renvoie une position en retard sur l'horloge d'iOS.
+  if(!force&&_msPos&&_msPos.id===S.pb.track.id&&playing&&_msPos.rate>0){
+    const expected=_msPos.position+(Date.now()-_msPos.at)/1000*_msPos.rate;
+    if(pos<expected-1.5)return;
+  }
+  try{
+    navigator.mediaSession.setPositionState({duration:dur,playbackRate:playing?1:0,position:pos});
+    _msPos={id:S.pb.track.id,position:pos,rate:playing?1:0,at:Date.now()};
+  }catch(e){}
 }
 function initMediaSession(){
   if(!("mediaSession" in navigator))return;
@@ -493,9 +518,7 @@ setInterval(()=>{
   $("#seek").value=dur?Math.round(pos/dur*1000):0;
   $("#tCur").textContent=fmt(pos);$("#tEnd").textContent="-"+fmt(dur-pos);
   $("#miniBar").firstElementChild.style.width=(dur?pos/dur*100:0)+"%";
-  if(++window._posTick%2===0)updatePositionState();
 },500);
-window._posTick=0;
 setInterval(()=>{if(!document.hidden)pollPlayback()},8000);
 
 /* ---------- Vues ---------- */
@@ -838,7 +861,7 @@ async function ctl(action){
         if(S.player.activateElement)await S.player.activateElement().catch(()=>{});
         if(want)await S.player.resume();else await S.player.pause();
       }else await api(want?"/me/player/play":"/me/player/pause",{method:"PUT"});
-      S.pb.playing=want;S.pb.at=Date.now();renderPlayback();updatePositionState();
+      S.pb.progress=curProgress();S.pb.playing=want;S.pb.at=Date.now();renderPlayback();
     }
     if(action==="next"){
       if(S.seq.dirty&&S.seq.idx+1<S.seq.list.length){await playList(S.seq.list,S.seq.idx+1,null);return}
@@ -862,8 +885,8 @@ async function cycleRepeat(){
   try{await api("/me/player/repeat?state="+next,{method:"PUT"});S.pb.repeat=next;renderPlayback()}catch(e){toast(e.message)}
 }
 async function seekTo(ms){
-  if(S.demo.on){S.demo.progress=ms;S.demo.at=Date.now();return}
-  try{await api("/me/player/seek?position_ms="+Math.round(ms),{method:"PUT"});S.pb.progress=ms;S.pb.at=Date.now()}catch(e){toast(e.message)}
+  if(S.demo.on){S.demo.progress=ms;S.demo.at=Date.now();updatePositionState(true);return}
+  try{await api("/me/player/seek?position_ms="+Math.round(ms),{method:"PUT"});S.pb.progress=ms;S.pb.at=Date.now();updatePositionState(true)}catch(e){toast(e.message)}
 }
 async function setVolume(v){
   if(S.demo.on)return;
