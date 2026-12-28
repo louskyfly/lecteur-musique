@@ -248,6 +248,9 @@ nav button i svg.ic{width:25px;height:25px}
 .pEmpty{color:rgba(255,255,255,.72);font-size:16px;margin:8px 2px}
 #partyQueueList,#partyResults{max-height:44vh;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 @media(prefers-reduced-motion:reduce){#partyBg{animation:none}}
+#btnParty{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;z-index:5;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;background:rgba(250,45,72,.92);color:#fff;font-weight:800;font-size:16px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+#btnParty svg.ic{width:20px;height:20px}
+
 /* Barre à gauche + mini-lecteur à droite, même ligne, même hauteur (grand écran) */
 @media(min-width:900px){
   main{padding-bottom:132px}
@@ -313,6 +316,7 @@ nav button i svg.ic{width:25px;height:25px}
 
 <section id="now" aria-label="Lecture en cours">
   <div id="nowBg"></div>
+  <button id="btnParty" aria-label="Mode soirée"><svg class="ic"><use href="#i-party"/></svg>Soirée</button>
   <div id="nowIn">
     <div class="grab"></div>
     <div id="nowArtWrap"><img id="nowArt" alt="Pochette"></div>
@@ -332,7 +336,6 @@ nav button i svg.ic{width:25px;height:25px}
       <span><svg class="ic"><use href="#i-vol-low"/></svg></span><input type="range" id="vol" min="0" max="100" value="70" aria-label="Volume"><span><svg class="ic"><use href="#i-vol-high"/></svg></span>
       <button id="btnDevices" aria-label="Appareils"><svg class="ic"><use href="#i-devices"/></svg></button>
       <button id="btnQueue" aria-label="File d'attente"><svg class="ic"><use href="#i-queue"/></svg></button>
-      <button id="btnParty" aria-label="Mode soirée"><svg class="ic"><use href="#i-party"/></svg></button>
     </div>
     <p class="note">Paroles non disponibles via l'API publique Spotify.</p>
   </div>
@@ -941,6 +944,7 @@ function detailView(obj,title,sub,tracks,contextUri,opts={}){window._detailOpen=
 }
 function viewSettings(){
   app.innerHTML=`<h1>Réglages</h1>
+  <div class="actions"><button class="btn" id="settingsParty" style="background:var(--acc);color:#fff">${icon("party")} Mode soirée</button></div>
   <div class="card banner"><b>Connexion Spotify.</b> Crée une app gratuite sur developer.spotify.com, ajoute l'adresse de redirection ci-dessous, puis colle ton Client ID ici. C'est un identifiant public, pas un mot de passe.</div>
   <p class="sub">Adresse de redirection à déclarer dans ton app Spotify :</p>
   <div class="card banner" style="word-break:break-all">${esc(redirectUri())}</div>
@@ -970,6 +974,7 @@ function viewSettings(){
   const login=$("#login");if(login)login.onclick=()=>{S.clientId=cid.value.trim();store.set("clientId",S.clientId);connect()};
   const logout=$("#logout");if(logout)logout.onclick=()=>{store.del("token");S.token=null;S.user=null;S.playlists=[];toast("Déconnecté de Spotify.");show("settings")};
   $("#demoBtn").onclick=()=>{S.demo.on?stopDemo():startDemo()};
+  $("#settingsParty").onclick=partyOpen;
   $("#fadeChips").querySelectorAll("[data-fade]").forEach(b=>b.onclick=()=>{
     S.fade.on=b.dataset.fade==="on";store.set("fade",S.fade);if(!S.fade.on)cancelFade();viewSettings()});
   $("#fadeChips").querySelectorAll("[data-fadesecs]").forEach(b=>b.onclick=()=>{
