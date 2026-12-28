@@ -52,3 +52,9 @@ Le jeton de connexion reste dans le navigateur de ton appareil (localStorage). B
 - Migration API Spotify février 2026 : playlists via `/playlists/{id}/items`, likes via `/me/library`, création via `/me/playlists`, recherche limitée à 10 résultats. Les anciens endpoints renvoyaient 403, ce qui empêchait d'ouvrir les playlists.
 - Spotify ne donne plus le contenu des playlists des autres aux applis, ni les meilleurs titres d'un artiste : le lecteur le dit clairement et propose de lancer la playlist sur un appareil.
 - Icônes SVG dessinées, chargement paresseux et par pages, cache d'accueil pour un affichage immédiat.
+
+## Nouveautés 28 déc. 2026
+- Toucher un titre lance la lecture immédiatement (activation audio SDK au toucher, bascule automatique sur l'appareil Spotify Connect actif sans Premium).
+- Accueil découverte : salutation, accès rapide, écoutés récemment, playlists, titres likés récents, artistes suivis, albums, en rangées défilantes. Bibliothèque : collections complètes avec tri.
+- Écran verrouillé Apple via Media Session : seulement si l'audio joue dans la page (Premium). Via Connect, c'est l'appareil qui joue qui affiche.
+- Nouveaux scopes : user-read-recently-played, user-top-read. Reconnexion unique demandée dans l'app si besoin.
