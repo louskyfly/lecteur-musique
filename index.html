@@ -65,6 +65,8 @@ input::placeholder{color:rgba(255,255,255,.45)}
 .banner{padding:14px 16px;margin:14px 0;font-size:15px;line-height:1.45}
 .banner b{color:#fff}
 .hero{display:flex;gap:18px;align-items:flex-end;margin:10px 0 18px}
+.detailHead{margin:calc(-18px - env(safe-area-inset-top)) -18px 4px;padding:calc(18px + env(safe-area-inset-top)) 18px 10px;background-size:cover;background-position:center 30%}
+.detailHead.liked{background-image:linear-gradient(180deg,#5038f0 0%,#3b2a8f 45%,rgba(11,11,15,0) 100%)}
 .hero img,.hero .ph{width:170px;height:170px;border-radius:18px;object-fit:cover;box-shadow:0 18px 44px rgba(0,0,0,.55);flex:none}
 .hero h1{font-size:30px;margin:0 0 6px}
 @media(max-width:560px){.hero{flex-direction:column;align-items:flex-start}.hero img,.hero .ph{width:210px;height:210px}}
@@ -281,7 +283,7 @@ let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add
 const store={get(k,d){try{const v=localStorage.getItem("lm_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){localStorage.setItem("lm_"+k,JSON.stringify(v))},del(k){localStorage.removeItem("lm_"+k)}};
 const SCOPES="user-read-private user-read-email user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private user-follow-read user-follow-modify user-read-playback-state user-modify-playback-state user-read-currently-playing user-read-recently-played user-top-read streaming";
 const S={clientId:store.get("clientId",""),token:store.get("token",null),user:null,playlists:[],albums:[],artists:[],liked:[],view:"home",libTab:"playlists",searchTab:"track",player:null,deviceId:null,sdkReady:false,
-recent:[],topTracks:[],pins:store.get("pins",[]),seq:{list:[],idx:0,contextUri:null},likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
+recent:[],topTracks:[],pins:store.get("pins",[]),seq:{list:[],idx:0,contextUri:null},queueAdds:[],likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
 const DEMO=[
 {id:"d1",name:"Golden Hour (démo)",artists:[{name:"Artiste démo"}],duration_ms:214000,uri:"demo:1",grad:"linear-gradient(135deg,#f59e0b,#ef4444)",album:{name:"Démo",images:[]}},
 {id:"d2",name:"Nuit électrique (démo)",artists:[{name:"Artiste démo"}],duration_ms:187000,uri:"demo:2",grad:"linear-gradient(135deg,#334155,#0ea5e9)",album:{name:"Démo",images:[]}},
@@ -473,6 +475,7 @@ function initMediaSession(){
 function setTrack(t){
   const changed=!S.pb.track||S.pb.track.id!==t.id;
   if(changed&&S.seq.list.length){const i=S.seq.list.findIndex(x=>x.id===t.id);if(i>=0)S.seq.idx=i}
+  if(changed)S.queueAdds=S.queueAdds.filter(a=>a.t.id!==t.id);
   S.pb.track=t;
   const u=imgOf(t,640);
   if(u){$("#bgBlur").style.backgroundImage=`url("${u}")`;$("#nowBg").style.backgroundImage=`url("${u}")`;$("#nowArt").src=u;$("#miniArt").src=imgOf(t,300)||u;$("#miniArt").style.display=""}
@@ -528,6 +531,7 @@ function demoBanner(){return S.demo.on?`<div class="card banner"><b>Mode démo.<
 function playlistTile(p){window._objects=window._objects||{};window._objects[p.id]=p;const pinned=S.pins.includes(p.id);
   return `<button class="tile" data-open-playlist="${esc(p.id)}" data-pin-id="${esc(p.id)}" aria-label="${esc(p.name)}${pinned?", épinglée":""}">${pinned?`<span class="pinBadge">${icon("pin")}</span>`:""}${artHTML(p,300)}<b>${esc(p.name)}</b><span>${plCount(p)}</span></button>`}
 function trackRow(t,i,ctx){
+  if(t&&t.id)window._tracks[t.id]=t;
   const cur=S.pb.track&&S.pb.track.id===t.id;
   return `<div class="trackWrap" data-track-row="${esc(t.id)}"><div class="swipeBg">${icon("queue")} File d'attente</div><div class="row swipeInner ${cur?"playing":""} ${S.loadingTrack===t.id?"loading":""}">
     <button class="row" style="flex:1;padding:0" data-play-track="${esc(t.uri)}" data-ctx="${esc(ctx||"")}" data-idx="${i||0}" aria-label="Lire ${esc(t.name)}">
@@ -723,10 +727,11 @@ async function openLiked(){
 function detailView(obj,title,sub,tracks,contextUri,opts={}){window._detailOpen=true;
   window._detail={tracks,contextUri,shown:80,onMore:opts.onMore||null,liked:!!opts.liked};
   const u=imgOf(obj,640);if(u)$("#bgBlur").style.backgroundImage=`url("${u}")`;
-  app.innerHTML=`<button class="chip" onclick="show('${S.view==="search"?"search":"library"}')">${icon("chev")} Retour</button>
+  const headStyle=opts.liked?"":(u?` style="background-image:linear-gradient(180deg,rgba(11,11,15,.35) 0%,rgba(11,11,15,.88) 78%,rgba(11,11,15,0) 100%),url('${esc(u)}')"`:"");
+  app.innerHTML=`<div class="detailHead${opts.liked?" liked":""}"${headStyle}><button class="chip" onclick="show('${S.view==="search"?"search":"library"}')">${icon("chev")} Retour</button>
     <div class="hero">${artHTML(obj,640)}<div><h1>${esc(title)}</h1><p class="sub">${esc(sub)}${tracks.length?" · "+tracks.length+" titres":""}</p></div></div>
     <div class="actions"><button class="btn" id="playAll">${icon("play")} Lecture</button>
-    <button class="btn ghost" id="playShuffle">${icon("shuffle")} Aléatoire</button></div>
+    <button class="btn ghost" id="playShuffle">${icon("shuffle")} Aléatoire</button></div></div>
     ${opts.note?`<div class="card banner">${esc(opts.note)}</div>`:""}
     <div id="detailRows">${opts.loading?'<div class="spin"></div>':""}</div>`;
   const draw=()=>{
@@ -983,15 +988,28 @@ function createPlaylist(){
    relançant la liste (titre en cours à la même position + suite choisie),
    donc l'enchaînement automatique et Suivant suivent vraiment cet ordre. */
 const seqUpcoming=()=>S.seq.list.slice(S.seq.idx+1);
+function mergeQueueAdds(){
+  // Les titres ajoutés par glisser/menu vivent aussi dans S.queueAdds :
+  // relire la file Spotify ne doit jamais les faire disparaître.
+  for(const a of S.queueAdds){
+    if(seqUpcoming().some(x=>x.id===a.t.id))continue;
+    if(a.front)S.seq.list.splice(S.seq.idx+1,0,a.t);else S.seq.list.push(a.t);
+  }
+}
 async function ensureSeq(){
   const cur=S.pb.track;
-  if(cur&&S.seq.list[S.seq.idx]&&S.seq.list[S.seq.idx].id===cur.id)return true;
+  if(cur&&S.seq.list[S.seq.idx]&&S.seq.list[S.seq.idx].id===cur.id){mergeQueueAdds();return true}
   try{
     const d=await api("/me/player/queue");
     const items=[d.currently_playing,...(d.queue||[])].filter(Boolean);
-    if(!items.length)return false;
-    regTracks(items);S.seq={list:items,idx:0,contextUri:null,dirty:false};return true;
-  }catch(e){return false}
+    if(!items.length&&!cur)return false;
+    regTracks(items);
+    S.seq={list:items.length?items:[cur],idx:0,contextUri:null,dirty:false};
+    mergeQueueAdds();return true;
+  }catch(e){
+    if(cur){S.seq={list:[cur],idx:0,contextUri:null,dirty:true};mergeQueueAdds();return true}
+    return false;
+  }
 }
 async function applyQueueOrder(){
   const list=S.seq.list.slice(0,S.seq.idx+1).concat(seqUpcoming().slice(0,90));
@@ -1006,14 +1024,29 @@ async function applyQueueOrder(){
   }catch(e){S.seq.dirty=true;return false}
 }
 async function addToQueue(t,front){
-  if(S.demo.on){toast("File d'attente réelle après connexion Spotify.");return}
-  if(!connected()){toast("Connecte Spotify d'abord.");return}
-  if(!S.pb.track){playList([t],0,null);return}
-  if(!await ensureSeq()){toast("Lance d'abord un titre, puis ajoute à la file.");return}
+  if(S.demo.on){toast("File d'attente réelle après connexion Spotify.");return false}
+  if(!connected()){toast("Connecte Spotify d'abord.");return false}
+  if(!t||!t.uri){toast("Impossible d'ajouter ce titre : il n'a pas d'adresse Spotify.");return false}
+  if(!S.pb.track){playList([t],0,null);return true}
+  if(!await ensureSeq()){toast("Lance d'abord un titre, puis ajoute à la file.");return false}
+  // Ajout local d'abord, visible tout de suite dans la file du lecteur.
+  S.queueAdds.push({t,front:!!front});
   if(front)S.seq.list.splice(S.seq.idx+1,0,t);else S.seq.list.push(t);
-  const ok=await applyQueueOrder();
-  toast((front?"Lire ensuite : ":"Ajouté à la file d'attente : ")+t.name+(ok?"":" (ordre gardé ici, Suivant le suivra)"));
   if($("#modal").classList.contains("open")&&window._queueOpen)renderQueueSheet();
+  // Puis application à Spotify : relance de la liste dans l'ordre choisi,
+  // sinon ajout natif à la file Spotify.
+  let ok=await applyQueueOrder(),err=null;
+  if(!ok){
+    try{
+      const dev=(S.activeDevice&&S.activeDevice.id)||S.deviceId;
+      await api("/me/player/queue?uri="+encodeURIComponent(t.uri)+(dev?"&device_id="+encodeURIComponent(dev):""),{method:"POST"});
+      ok=true;
+    }catch(e){err=e}
+  }
+  if(ok)toast((front?"Lire ensuite : ":"Ajouté à la file d'attente : ")+t.name);
+  else toast("Gardé dans la file du lecteur, mais Spotify a refusé l'ajout"+(err?" : "+err.message:"."));
+  if($("#modal").classList.contains("open")&&window._queueOpen)renderQueueSheet();
+  return ok;
 }
 const DEV_TYPE={Computer:"Ordinateur",Speaker:"Enceinte",Smartphone:"Téléphone",Tablet:"Tablette",TV:"TV",AVR:"Ampli",STB:"Box TV",AudioDongle:"Clé audio",GameConsole:"Console",CastVideo:"Chromecast",CastAudio:"Chromecast audio",Automobile:"Voiture",Unknown:"Appareil"};
 async function showDevices(){
@@ -1051,7 +1084,9 @@ function renderQueueSheet(){
   });
   $("#sheet").querySelectorAll("[data-qremove]").forEach(b=>b.onclick=async()=>{
     const i=+b.dataset.qremove;const t=S.seq.list[i];
-    S.seq.list.splice(i,1);renderQueueSheet();
+    S.seq.list.splice(i,1);
+    if(t)S.queueAdds=S.queueAdds.filter(a=>a.t.id!==t.id);
+    renderQueueSheet();
     const ok=await applyQueueOrder();
     toast("Retiré de la file : "+(t?t.name:"")+(ok?"":" (ordre gardé ici)"));
   });
@@ -1128,11 +1163,12 @@ document.addEventListener("click",e=>{
     const inner=wrap.querySelector(".swipeInner"),bg=wrap.querySelector(".swipeBg");
     window._suppressClickUntil=Date.now()+350;
     inner.style.transition="transform .25s";
-    if(dx>=90){
+    if(dx>=70){
       inner.style.transform="translateX(110px)";
       const t=window._tracks[wrap.dataset.trackRow];
       setTimeout(()=>{inner.style.transform="";bg.style.opacity=0},180);
       if(t)await addToQueue(t,false);
+      else toast("Impossible d'ajouter ce titre à la file, réessaie après avoir rechargé la page.");
     }else{inner.style.transform="";bg.style.opacity=0}
   };
   document.addEventListener("pointerup",end,{passive:true});
