@@ -27,8 +27,8 @@ body{overflow-x:hidden}
 #bgBlur{position:fixed;inset:-60px;background-size:cover;background-position:center;filter:blur(70px) saturate(1.5) brightness(.55);opacity:.85;z-index:0;transition:background-image .6s}
 #bgShade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(11,11,15,.25),rgba(11,11,15,.88) 70%);z-index:0}
 #pageTint{position:fixed;inset:-70px;z-index:0;pointer-events:none;opacity:0;transition:opacity .7s ease;background-size:cover;background-position:center;filter:blur(55px) saturate(1.35)}
-main{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px 190px}
-h1{font-size:34px;margin:6px 0 4px;letter-spacing:-.5px}
+main{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px 218px}
+h1{font-size:34px;margin:6px 0 4px;letter-spacing:-.5px;padding-right:56px}
 h2{font-size:22px;margin:28px 0 12px;letter-spacing:-.3px}
 .sub{color:var(--mut);font-size:15px;margin:0 0 8px}
 button{font:inherit;color:var(--txt);background:none;border:0;cursor:pointer}
@@ -73,12 +73,16 @@ input::placeholder{color:rgba(255,255,255,.45)}
 @media(max-width:560px){.hero{flex-direction:column;align-items:flex-start}.hero img,.hero .ph{width:210px;height:210px}}
 .actions{display:flex;gap:11px;flex-wrap:wrap;margin:14px 0}
 .empty{color:var(--mut);padding:26px 6px;font-size:15px;line-height:1.5}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(18,18,22,.78);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
-nav .in{max-width:860px;margin:0 auto;display:flex}
-nav button{flex:1;padding:7px 0 3px;color:var(--mut);font-size:11px;font-weight:600}
+nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;max-width:832px;margin:0 auto;background:rgba(28,28,34,.72);backdrop-filter:blur(28px) saturate(1.6);-webkit-backdrop-filter:blur(28px) saturate(1.6);border:1px solid rgba(255,255,255,.16);border-radius:30px;box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);padding:6px}
+nav .in{display:flex;gap:4px}
+nav button{flex:1;padding:8px 0 5px;color:var(--mut);font-size:11px;font-weight:600;border-radius:24px;min-height:54px}
 nav button i{display:block;font-style:normal;font-size:23px;line-height:1.15}
-nav button.on{color:var(--acc)}
-#mini{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:29;max-width:840px;margin:0 auto;display:none;align-items:center;gap:12px;padding:9px 12px;border-radius:18px;background:rgba(34,34,40,.82);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);border:1px solid var(--line);box-shadow:0 14px 38px rgba(0,0,0,.5)}
+nav button.on{color:var(--acc);background:rgba(250,45,72,.16)}
+#dotsBtn{position:fixed;top:calc(14px + env(safe-area-inset-top));right:max(16px,calc((100vw - 860px)/2 + 18px));z-index:31;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(28,28,34,.62);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 26px rgba(0,0,0,.45);color:#fff}
+#dotsBtn svg.ic{width:24px;height:24px}
+#dotsBtn.on{color:var(--acc);background:rgba(250,45,72,.18)}
+#dotsBtn.hide{display:none}
+#mini{position:fixed;left:14px;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:29;max-width:840px;margin:0 auto;display:none;align-items:center;gap:12px;padding:9px 12px;border-radius:18px;background:rgba(34,34,40,.82);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);border:1px solid var(--line);box-shadow:0 14px 38px rgba(0,0,0,.5)}
 #mini.show{display:flex}
 #mini img,#mini .ph{width:48px;height:48px;border-radius:9px;object-fit:cover;flex:none;font-size:20px}
 #mini .grow{flex:1;min-width:0;text-align:left}
@@ -118,7 +122,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 .sheet .item{display:flex;width:100%;align-items:center;gap:13px;text-align:left;padding:14px 8px;font-size:17px;border-bottom:1px solid var(--line)}
 .sheet .item:last-child{border-bottom:0}
 .sheet .item span{color:var(--mut);font-size:14px}
-#toast{position:fixed;left:50%;bottom:calc(170px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:60;background:rgba(40,40,46,.95);border:1px solid var(--line);padding:12px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(196px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:60;background:rgba(40,40,46,.95);border:1px solid var(--line);padding:12px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:sp 0.8s linear infinite;margin:36px auto}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -239,11 +243,11 @@ nav button i svg.ic{width:25px;height:25px}
   <div id="miniBar"><i></i></div>
 </div>
 
+<button id="dotsBtn" aria-label="Réglages"><svg class="ic"><use href="#i-dots"/></svg></button>
 <nav><div class="in">
   <button data-view="home" class="on"><i><svg class="ic"><use href="#i-home"/></svg></i>Accueil</button>
   <button data-view="library"><i><svg class="ic"><use href="#i-library"/></svg></i>Bibliothèque</button>
   <button data-view="search"><i><svg class="ic"><use href="#i-search"/></svg></i>Recherche</button>
-  <button data-view="settings"><i><svg class="ic"><use href="#i-gear"/></svg></i>Réglages</button>
 </div></nav>
 
 <section id="now" aria-label="Lecture en cours">
@@ -529,6 +533,7 @@ setInterval(()=>{if(!document.hidden)pollPlayback()},8000);
 function setPageTint(css){const el=$("#pageTint");if(!el)return;if(css){el.style.backgroundImage=css;el.style.opacity="1"}else{el.style.opacity="0";setTimeout(()=>{if(el.style.opacity==="0")el.style.backgroundImage=""},750)}}
 const LIKED_TINT="linear-gradient(180deg,rgba(96,72,240,.38) 0%,rgba(80,56,240,.24) 30%,rgba(59,42,143,.13) 58%,rgba(11,11,15,.03) 85%,rgba(11,11,15,0) 100%)";
 function show(view){window._detailOpen=false;setPageTint(null);S.view=view;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
+  const db=$("#dotsBtn");if(db){db.classList.remove("hide");db.classList.toggle("on",view==="settings")}
   ({home:viewHome,library:viewLibrary,search:viewSearch,settings:viewSettings}[view]||viewHome)();window.scrollTo(0,0)}
 function demoBanner(){return S.demo.on?`<div class="card banner"><b>Mode démo.</b> Ce ne sont pas tes musiques : connecte Spotify dans Réglages pour tes vraies playlists.</div>`:""}
 function playlistTile(p){window._objects=window._objects||{};window._objects[p.id]=p;const pinned=S.pins.includes(p.id);
@@ -727,7 +732,7 @@ async function openLiked(){
     {onMore:S.likedNext?async()=>{const before=S.liked.length;await loadLikedPage(false);
       return {tracks:S.liked.slice(before),next:S.likedNext}}:null,liked:true});
 }
-function detailView(obj,title,sub,tracks,contextUri,opts={}){window._detailOpen=true;
+function detailView(obj,title,sub,tracks,contextUri,opts={}){window._detailOpen=true;const db=$("#dotsBtn");if(db)db.classList.add("hide");
   window._detail={tracks,contextUri,shown:80,onMore:opts.onMore||null,liked:!!opts.liked};
   const u=imgOf(obj,640);if(u)$("#bgBlur").style.backgroundImage=`url("${u}")`;
   setPageTint(opts.liked?LIKED_TINT:(u?`linear-gradient(180deg,rgba(11,11,15,.30) 0%,rgba(11,11,15,.62) 45%,rgba(11,11,15,.86) 100%),url("${u}")`:null));
@@ -1107,6 +1112,7 @@ async function showQueue(){
 }
 /* ---------- Événements ---------- */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.view));
+$("#dotsBtn").onclick=()=>show("settings");
 document.addEventListener("click",e=>{
   const el=e.target.closest("[data-open-playlist],[data-open-album],[data-open-artist],[data-open-liked],[data-play-track],[data-track-menu],[data-libtab],[data-searchtab],[data-goto],[data-reconnect],[data-expand-grid]");
   if(!el)return;
