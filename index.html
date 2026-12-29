@@ -512,7 +512,7 @@ nav button i svg.ic{width:25px;height:25px}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v28";
+const APP_VERSION="v29";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -666,7 +666,9 @@ function applySdkState(st){
   S.pb.local=true;S.pb.playing=!st.paused;S.pb.progress=st.position;S.pb.duration=st.duration;S.pb.shuffle=st.shuffle;
   S.pb.repeat=["off","context","track"][st.repeat_mode]||"off";S.pb.at=Date.now();
   if(t)setTrack({id:t.id,name:t.name,uri:t.uri,artists:t.artists,album:t.album,duration_ms:st.duration});
+  if(!st.paused)cancelPauseGuard();
   renderPlayback();
+  if(st.paused&&!S.wantPlaying)startPauseGuard();
   // Le SDK Spotify écrit ensuite SA session générique (« Spotify
   // Embedded Player », sans pochette) par-dessus la nôtre : c'est le
   // « une fois sur deux » de lou. On réaffirme nos métadonnées après lui.
@@ -690,6 +692,7 @@ async function pollPlayback(){
 }
 let _msTrackId=null,_msState=null,_msPos=null;
 let _anchorSyncing=false;
+let _pauseGuardUntil=0,_pauseGuardTimers=[];
 function syncAnchor(){
   const a=document.getElementById("msAnchor");if(!a)return;
   // L'ancrage silencieux suit l'état réel : en lecture quand ça joue,
@@ -702,7 +705,7 @@ function syncAnchor(){
   // L'ancrage suit l'INTENTION : si iOS coupe le SDK écran verrouillé,
   // l'ancrage continue et garde la session audio + les contrôles vivants.
   // Pause voulue par lou = wantPlaying faux = ancrage en pause, bouton juste.
-  const shouldPlay=!S.demo.on&&!!S.pb.track&&S.pb.local&&(playing||S.wantPlaying);
+  const shouldPlay=!S.demo.on&&!!S.pb.track&&S.pb.local&&(playing||S.wantPlaying||pauseGuardActive());
   a.volume=1; // le signal est quasi silencieux (-58 dB), volume 0 tuerait la session iOS
   _anchorSyncing=true;
   if(shouldPlay){if(a.paused)a.play().catch(()=>{})}
@@ -719,7 +722,7 @@ function updateMediaSession(){
     const artKey=t.id+"|"+(imgs[0]?imgs[0].url:"");
     // Session écrasée par le SDK (titre générique ou absent) : réécrire.
     const curMeta=navigator.mediaSession.metadata;
-    const overwritten=!curMeta||curMeta.title!==(t.name||"");
+    const overwritten=!curMeta||curMeta.title!==(t.name||"")||curMeta.artist!==artistOf(t);
     if(_msTrackId!==artKey||overwritten){
       _msTrackId=artKey;
       // Tailles déclarées seulement quand Spotify les donne vraiment :
@@ -744,6 +747,10 @@ function updateMediaSession(){
     // avec une estimation faisait avancer puis reculer la barre.
     if(!_msState||_msState.id!==t.id||_msState.playing!==playing){
       _msState={id:t.id,playing};updatePositionState();
+    }else if(overwritten){
+      // Session reprise au SDK : reposer aussi la position (figée en
+      // pause, rate 0) pour que la barre affichée soit la nôtre.
+      updatePositionState();
     }
   }catch(e){}
 }
@@ -755,6 +762,36 @@ function scheduleMediaReassert(){
     _msTrackId=null;updateMediaSession();
   },ms)));
 }
+/* Garde pause : le vrai problème en pause. Dès que l'ancrage s'arrête,
+   iOS suspend la page : les minuteurs de réaffirmation et le watchdog ne
+   tournent plus, et la session générique du SDK (« Spotify Embedded
+   Player », sans pochette), écrite après notre pause, reste affichée.
+   Parade : après une pause voulue, l'ancrage quasi silencieux reste
+   éveillé quelques secondes. La page reste vivante, on réaffirme titre,
+   artiste, pochette, playbackState « paused » et position figée après
+   chaque écriture du SDK, puis on arrête l'ancrage en réaffirmant une
+   dernière fois dans la même tâche : le dernier mot est à nous, bouton
+   lecture juste, pochette gardée. La musique, elle, est bien en pause
+   dès le départ, seul le signal quasi silencieux (-58 dB) continue. */
+function pauseGuardActive(){return Date.now()<_pauseGuardUntil}
+function cancelPauseGuard(){
+  _pauseGuardUntil=0;
+  _pauseGuardTimers.forEach(clearTimeout);_pauseGuardTimers=[];
+}
+function startPauseGuard(){
+  if(S.demo.on||!S.pb.track||!S.pb.local||S.pb.playing||S.wantPlaying)return;
+  if(pauseGuardActive())return; // une garde par pause, pas d'ancrage éternel
+  _pauseGuardUntil=Date.now()+6000;
+  const reassert=()=>{if(S.pb.track&&!S.pb.playing&&!S.wantPlaying){_msTrackId=null;updateMediaSession()}};
+  reassert();
+  _pauseGuardTimers=[120,350,800,1600,3000,4500].map(ms=>setTimeout(reassert,ms));
+  _pauseGuardTimers.push(setTimeout(()=>{
+    _pauseGuardUntil=0;_pauseGuardTimers=[];
+    if(!S.pb.track||S.pb.playing||S.wantPlaying)return;
+    syncAnchor(); // arrête l'ancrage
+    _msTrackId=null;updateMediaSession(); // dernier mot, même tâche
+  },6000));
+}
 /* Surveillance légère : si le SDK a repris la session (métadonnées
    génériques), on réaffirme les nôtres. Métadonnées seulement, jamais
    la position : la barre ne doit pas avancer-reculer. */
@@ -762,7 +799,7 @@ function mediaSessionWatchdog(){
   if(!("mediaSession" in navigator)||!S.pb.track||!S.pb.local||S.demo.on)return;
   const m=navigator.mediaSession.metadata;
   const want=S.pb.playing?"playing":"paused";
-  if(!m||m.title!==(S.pb.track.name||"")||navigator.mediaSession.playbackState!==want){
+  if(!m||m.title!==(S.pb.track.name||"")||m.artist!==artistOf(S.pb.track)||navigator.mediaSession.playbackState!==want){
     _msTrackId=null;updateMediaSession();
   }
 }
@@ -802,17 +839,26 @@ function initMediaSession(){
   if(a){
     let lastRestart=0;
     a.addEventListener("pause",()=>{
-      if(_anchorSyncing||S.demo.on||!S.wantPlaying||!S.pb.local||!S.pb.track)return;
+      if(_anchorSyncing||S.demo.on||(!S.wantPlaying&&!pauseGuardActive())||!S.pb.local||!S.pb.track)return;
       if(Date.now()-lastRestart<1500)return;lastRestart=Date.now();
-      setTimeout(()=>{if(S.wantPlaying&&a.paused)a.play().catch(()=>{})},120);
+      setTimeout(()=>{if((S.wantPlaying||pauseGuardActive())&&a.paused)a.play().catch(()=>{})},120);
     });
-    a.addEventListener("play",()=>{if(!_anchorSyncing&&!S.demo.on&&S.pb.local&&S.pb.track&&!S.pb.playing&&!S.wantPlaying)ctl("play")});
+    a.addEventListener("play",()=>{if(!_anchorSyncing&&!pauseGuardActive()&&!S.demo.on&&S.pb.local&&S.pb.track&&!S.pb.playing&&!S.wantPlaying)ctl("play")});
   }
   // Verrouillage / arrière-plan : aucune pause, aucune déconnexion de notre
   // fait. On restaure juste le volume du fondu (minuteurs gelés par iOS),
   // et au réveil on se resynchronise et on reprend si ça a été coupé.
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden){cancelFade()}
+    if(document.hidden){cancelFade();
+      // Verrouillage en pause : si le SDK a déjà repris la session,
+      // lancer la garde pour réaffirmer pochette et titre avant la
+      // suspension de la page.
+      if(!S.demo.on&&S.pb.track&&S.pb.local&&!S.pb.playing&&!S.wantPlaying){
+        const m=navigator.mediaSession&&navigator.mediaSession.metadata;
+        if(!m||m.title!==(S.pb.track.name||""))startPauseGuard();
+        else{_msTrackId=null;updateMediaSession()}
+      }
+    }
     else{resumeAfterBackground();updateMediaSession()}
   });
 }
@@ -1514,7 +1560,7 @@ function viewSettings(){
     <button class="chip ${!S.autoQueue?"on":""}" data-auto="off">Désactivé</button>
   </div>
   <h2>Écran verrouillé</h2>
-  <div class="card banner">Si la musique joue <b>dans cette page</b> (Premium), titre, pochette et contrôles apparaissent sur l'écran verrouillé Apple. Si elle part sur ton téléphone via Spotify Connect, c'est le téléphone qui les affiche, pas l'iPad. Test : lance un titre ici, attends qu'il joue, verrouille l'iPad, regarde l'écran. Si le widget affiche « Spotify Embedded Player » sans pochette, c'est la session générique du lecteur Spotify intégré qui a pris le dessus : le lecteur réaffirme titre et pochette tout seul en quelques secondes. Et si toucher le widget t'envoie vers ton app de table de mixage, c'est iOS qui associe le widget à l'app DJ/Spotify qui a créé cette session : aucune page web ne peut forcer iOS à ouvrir le lecteur à la place, mais avec nos métadonnées affichées, le widget appartient à cette page et le déverrouillage y revient.</div>
+  <div class="card banner">Si la musique joue <b>dans cette page</b> (Premium), titre, pochette et contrôles apparaissent sur l'écran verrouillé Apple. Si elle part sur ton téléphone via Spotify Connect, c'est le téléphone qui les affiche, pas l'iPad. Test : lance un titre ici, attends qu'il joue, verrouille l'iPad, regarde l'écran. Si le widget affiche « Spotify Embedded Player » sans pochette, c'est la session générique du lecteur Spotify intégré qui a pris le dessus : le lecteur réaffirme titre et pochette tout seul en quelques secondes, y compris en pause : la pochette doit rester affichée quand tu mets pause. Et si toucher le widget t'envoie vers ton app de table de mixage, c'est iOS qui associe le widget à l'app DJ/Spotify qui a créé cette session : aucune page web ne peut forcer iOS à ouvrir le lecteur à la place, mais avec nos métadonnées affichées, le widget appartient à cette page et le déverrouillage y revient.</div>
   <div class="card banner">Écran éteint : le lecteur garde la session audio et reprend tout seul si iOS coupe en arrière-plan, mais une page web n'a pas les droits d'une vraie app, Apple peut quand même suspendre Spotify après un moment. Si ça coupe encore, le contournement fiable : lance la musique sur ton téléphone ou l'Echo Dot avec le bouton Appareils, elle continuera écran éteint et tu la contrôles depuis ici.</div>
   <div class="card banner"><b>Raccourci écran d'accueil.</b> Si ton raccourci ouvre une autre page (par exemple une activité de classe), supprime-le, ouvre <b>louskyfly.github.io/lecteur-musique</b> dans Safari, puis Partager, « Sur l'écran d'accueil ». Le nouveau raccourci aura l'icône blanche à note noire et ouvrira ce lecteur.</div>
   <h2>Limites honnêtes</h2>
@@ -1626,12 +1672,13 @@ async function ctl(action){
       // mini-lecteur basculent tout de suite, sans attendre Spotify.
       const prevPlaying=S.pb.playing,prevProgress=S.pb.progress,prevAt=S.pb.at,prevWant=S.wantPlaying;
       S.pb.progress=curProgress();S.pb.playing=want;S.pb.at=Date.now();renderPlayback();
+      if(want)cancelPauseGuard();else startPauseGuard();
       try{
         if(S.player&&S.deviceId&&(!S.activeDevice||S.activeDevice.id===S.deviceId)){
           if(S.player.activateElement)await S.player.activateElement().catch(()=>{});
           if(want)await S.player.resume();else await S.player.pause();
         }else await api(want?"/me/player/play":"/me/player/pause",{method:"PUT"});
-      }catch(e){S.pb.playing=prevPlaying;S.pb.progress=prevProgress;S.pb.at=prevAt;S.wantPlaying=prevWant;renderPlayback();throw e}
+      }catch(e){cancelPauseGuard();S.pb.playing=prevPlaying;S.pb.progress=prevProgress;S.pb.at=prevAt;S.wantPlaying=prevWant;renderPlayback();throw e}
       S.pb.progress=curProgress();S.pb.at=Date.now();renderPlayback();
     }
     if(action==="next"){cancelFade();_slideDir=1;
