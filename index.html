@@ -498,7 +498,7 @@ html,body{overscroll-behavior-y:none}
 .radioBadge{display:inline-flex;align-items:center;gap:7px;background:rgba(250,45,72,.18);border:1px solid rgba(250,45,72,.45);color:#ffb3bc;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
 .collabCode{font-size:34px;font-weight:900;letter-spacing:.18em;text-align:center;margin:10px 0}
 #collabQr{display:flex;justify-content:center;margin:12px 0}
-#collabQr canvas,#collabQr img{background:#fff;padding:10px;border-radius:16px}
+#collabQr svg{width:min(280px,82vw);height:auto;background:#fff;border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.45)}
 .guestHead{text-align:center;padding:18px 0 6px}
 #pullRefresh{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:200;background:rgba(28,28,32,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
 </style>
@@ -635,7 +635,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v36";
+const APP_VERSION="v37";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -3159,6 +3159,99 @@ function collabStop(){
   try{_collab.client.end(true)}catch(e){}
   _collab=null;toast("Session collaborative arrêtée.");
 }
+/* Générateur QR local (aucune librairie externe) : mode octet, correction M,
+   versions 1 à 10, masque fixe valide. Le QR doit s'afficher même si un
+   CDN est bloqué ou lent. */
+function qrSvg(text){
+  const EC=[[26,10,1,16,0,0],[44,16,1,28,0,0],[70,26,1,44,0,0],[100,18,2,32,0,0],
+    [134,24,2,43,0,0],[172,16,4,27,0,0],[196,18,4,31,0,0],[242,22,2,38,2,39],
+    [292,22,3,36,2,37],[346,26,4,43,1,44]];
+  const ALIGN=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+  const bytes=[...new TextEncoder().encode(text)];
+  let ver=0,info=null;
+  for(let v=1;v<=10;v++){const e=EC[v-1],data=e[2]*e[3]+e[4]*e[5];
+    if(4+(v<10?8:16)+bytes.length*8<=data*8){ver=v;info=e;break}}
+  if(!ver)throw new Error("Lien trop long pour le QR.");
+  const bits=[];const put=(val,len)=>{for(let i=len-1;i>=0;i--)bits.push((val>>i)&1)};
+  put(0b0100,4);put(bytes.length,ver<10?8:16);bytes.forEach(b=>put(b,8));
+  const dataTotal=info[2]*info[3]+info[4]*info[5];
+  put(0,Math.min(4,dataTotal*8-bits.length));
+  while(bits.length%8)bits.push(0);
+  for(let pad=0xec;bits.length<dataTotal*8;pad^=0xec^0x11)put(pad,8);
+  const data=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=(b<<1)|bits[i+j];data.push(b)}
+  /* Reed-Solomon sur GF(256), polynôme primitif 0x11d */
+  const EXP=new Array(512),LOG=new Array(256);
+  for(let i=0,x=1;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&0x100)x^=0x11d}
+  for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+  const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+  const gen=n=>{let p=[1];for(let i=0;i<n;i++){const q=new Array(p.length+1).fill(0);
+    p.forEach((c,j)=>{q[j]^=mul(c,EXP[i]);q[j+1]^=c});p=q}return p};
+  const ecFor=(block,n)=>{const g=gen(n),res=new Array(n).fill(0);
+    for(const b of block){const f=b^res.shift();res.push(0);
+      for(let i=0;i<n;i++)res[i]^=mul(g[n-1-i],f)}return res};
+  const blocks=[];let off=0;
+  [[info[2],info[3]],[info[4],info[5]]].forEach(([count,len])=>{
+    for(let i=0;i<count;i++){const d=data.slice(off,off+len);off+=len;
+      blocks.push({d,e:ecFor(d,info[1])})}});
+  const final=[];const maxD=Math.max(...blocks.map(b=>b.d.length));
+  for(let i=0;i<maxD;i++)blocks.forEach(b=>{if(i<b.d.length)final.push(b.d[i])});
+  for(let i=0;i<info[1];i++)blocks.forEach(b=>final.push(b.e[i]));
+  const stream=[];
+  final.forEach(b=>{for(let i=7;i>=0;i--)stream.push((b>>i)&1)});
+  const rem=[0,7,7,7,7,7,0,0,0,0][ver-1];for(let i=0;i<rem;i++)stream.push(0);
+  const size=17+4*ver,mod=Array.from({length:size},()=>new Array(size).fill(null));
+  const set=(x,y,v)=>{if(x>=0&&y>=0&&x<size&&y<size)mod[y][x]=v};
+  const finder=(x0,y0)=>{for(let y=-1;y<8;y++)for(let x=-1;x<8;x++)
+    set(x0+x,y0+y,(x>=0&&x<7&&(y===0||y===6))||(y>=0&&y<7&&(x===0||x===6))||(x>=2&&x<=4&&y>=2&&y<=4))};
+  finder(0,0);finder(size-7,0);finder(0,size-7);
+  for(let i=8;i<size-8;i++){set(i,6,i%2===0);set(6,i,i%2===0)}
+  const centers=ALIGN[ver-1];
+  centers.forEach(cy=>centers.forEach(cx=>{
+    if((cx<9&&cy<9)||(cx>size-10&&cy<9)||(cx<9&&cy>size-10))return;
+    for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)
+      set(cx+x,cy+y,Math.max(Math.abs(x),Math.abs(y))!==1)}));
+  set(8,size-8,true); /* module sombre */
+  /* zones format (remplies après les données) et version */
+  for(let i=0;i<9;i++){if(mod[8][i]===null)mod[8][i]=false;if(mod[i][8]===null)mod[i][8]=false}
+  for(let i=0;i<8;i++){mod[8][size-1-i]=false;mod[size-1-i][8]=false}
+  if(ver>=7){let v=ver;for(let i=0;i<12;i++)v=(v<<1)^(((v>>11)&1)?0x1f25:0);
+    const vbits=(ver<<12)|(v&0xfff);
+    for(let i=0;i<18;i++){const bit=((vbits>>i)&1)===1;
+      mod[Math.floor(i/3)][size-11+i%3]=bit;mod[size-11+i%3][Math.floor(i/3)]=bit}}
+  const MASK=2;
+  const maskBit=(x,y)=>x%3===0;
+  let idx=0,up=true;
+  for(let x=size-1;x>0;x-=2){
+    if(x===6)x--;
+    for(let n=0;n<size;n++){
+      const y=up?size-1-n:n;
+      for(const dx of [0,-1]){
+        const xx=x+dx;
+        if(mod[y][xx]===null){
+          let bit=idx<stream.length?stream[idx++]:0;
+          if(maskBit(xx,y))bit^=1;
+          mod[y][xx]=bit===1;
+        }
+      }
+    }
+    up=!up;
+  }
+  /* informations de format : correction M = 00, masque 2 */
+  let fmt=(0<<3)|MASK,remFmt=fmt;
+  for(let i=0;i<10;i++)remFmt=(remFmt<<1)^(((remFmt>>9)&1)?0x537:0);
+  fmt=((fmt<<10)|(remFmt&0x3ff))^0x5412;
+  const fbit=i=>((fmt>>i)&1)===1;
+  for(let i=0;i<15;i++){
+    if(i<6)mod[8][i]=fbit(i);else if(i<8)mod[8][i+1]=fbit(i);else mod[8][size-15+i]=fbit(i);
+    if(i<8)mod[size-1-i][8]=fbit(i);else if(i<9)mod[15-i][8]=fbit(i);else mod[14-i][8]=fbit(i);
+  }
+  mod[size-8][8]=true;
+  const quiet=4,total=size+quiet*2;let path="";
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++)
+    if(mod[y][x])path+=`M${x+quiet} ${y+quiet}h1v1h-1z`;
+  return {svg:`<svg viewBox="0 0 ${total} ${total}" role="img" aria-label="QR code de la session" xmlns="http://www.w3.org/2000/svg"><rect width="${total}" height="${total}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`,
+    modules:mod,version:ver,url:text};
+}
 function collabJoinUrl(code){
   return location.origin+location.pathname+"?join="+code;
 }
@@ -3196,11 +3289,12 @@ async function showCollab(keep){
        ${l.guestId&&_collab.blocked.has(l.guestId)?'<span class="autoBadge">Bloqué</span>':""}</div>`).join("")
       :'<p class="empty">Personne pour l\'instant. Montre le QR code à tes potes.</p>'}</div>`);
   try{
-    await loadScriptOnce("https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js");
     const box=$("#collabQr");
-    if(box&&window.QRCode){const cv=document.createElement("canvas");box.appendChild(cv);
-      QRCode.toCanvas(cv,url,{width:220,margin:1},()=>{})}
-  }catch(e){/* le code et le lien restent affichés */}
+    if(box)box.innerHTML=qrSvg(url).svg;
+  }catch(e){
+    const box=$("#collabQr");
+    if(box)box.innerHTML='<p class="empty">QR impossible ici, utilise le code ou le lien ci-dessous.</p>';
+  }
   $("#collabCopy").onclick=async()=>{
     try{await navigator.clipboard.writeText(url);toast("Lien copié.")}
     catch(e){toast("Copie impossible ici, le lien est affiché au-dessus.")}
