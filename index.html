@@ -363,6 +363,99 @@ nav button i svg.ic{width:25px;height:25px}
   #toast{bottom:calc(188px + env(safe-area-inset-bottom))}
 }
 @media(min-width:701px) and (max-width:900px){#miniPrev{display:none}}
+
+/* ---------- Téléphone d'abord : portrait et paysage ----------
+   Même fonctionnalités que sur iPad, disposition pensée pour le pouce :
+   zones tactiles 44 px, aucun débordement horizontal, encoche et barre
+   d'accueil respectées, soirée en volets verticaux en portrait. */
+@media(max-width:700px){
+  main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  h1{font-size:30px}h2{font-size:20px;margin:24px 0 10px}
+  .grid{gap:10px}.grid .tile b{font-size:12px}
+  .row{padding:10px 4px;min-height:64px}
+  .row img,.row .ph{width:48px;height:48px}
+  .row b{font-size:15.5px}.row .dots{min-width:44px;min-height:44px}
+  .chip{min-height:44px;padding:10px 16px}
+  .quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .quick button{font-size:14px;padding:9px;min-height:60px}
+  .quick button img,.quick button .ph,.quick .likedArt{width:40px;height:40px}
+  .secHead button{min-height:44px;padding:8px 4px}
+  .hero{align-items:center;text-align:center}
+  .hero img,.hero .ph,.hero .likedArt{width:min(62vw,250px);height:min(62vw,250px)}
+  .hero h1{font-size:26px;padding-right:0}
+  .actions .btn{flex:1 1 auto;min-height:50px;padding:13px 16px}
+  .addBtn{width:44px;height:44px}
+  .sugRow{padding:10px 2px}
+  .qRow img,.qRow .ph{width:44px;height:44px}
+  .qHandle{padding:12px 8px;min-height:44px}
+  .qRemove{min-width:44px;min-height:44px}
+  .sheet{left:0;right:0;bottom:0;max-height:92dvh;border-radius:30px 30px 0 0;
+    padding:10px max(18px,env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+  .sheet .item{min-height:58px}
+  #dock{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
+  nav button{min-height:56px}
+  #mini .ctl{min-width:44px;min-height:44px;padding:6px 4px}
+  #mini img,#mini .ph{width:44px;height:44px}
+  .edgeLights{width:54px}
+  #nowSceneIn,.nowCloneIn{padding-left:max(22px,env(safe-area-inset-left));padding-right:max(22px,env(safe-area-inset-right))}
+  #nowIn{padding-left:max(22px,env(safe-area-inset-left));padding-right:max(22px,env(safe-area-inset-right))}
+  #nowTitle,.nowCloneTitle{font-size:22px}
+  #nowArtist,.nowCloneArtist{font-size:17px;margin-bottom:10px}
+  .controls{margin:8px 0 2px}
+  .controls button{min-width:48px;min-height:48px}
+  .controls .big svg.ic{width:56px;height:56px}
+  .nowRow{gap:6px;margin-top:6px}
+  .nowRow button{min-width:44px;min-height:44px}
+  .note{display:none}
+  input[type=range]{height:34px}
+  input[type=range]::-webkit-slider-thumb{width:20px;height:20px;margin-top:-7.5px}
+  .plStyles{gap:7px}.plStyle{font-size:12.5px;padding:8px 9px;min-height:46px}
+  .plColor{width:42px;height:42px}
+  #nowLightsPanel{max-height:78dvh}
+  #partyLightsPanel{max-width:100%}
+}
+/* Soirée téléphone portrait : volets l'un au-dessus de l'autre,
+   lecture compacte en haut, file et recherche en dessous. */
+@media(max-width:700px) and (orientation:portrait){
+  #partyPanels{flex-direction:column;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+  #partyLeft{flex:0 0 var(--split);padding:12px 14px 8px;justify-content:flex-start;overflow:auto}
+  #partyRight{flex:1 1 auto;padding:2px 14px 10px;min-height:0}
+  #partyDivider{flex:0 0 24px;cursor:ns-resize}
+  #partyDivider i{width:64px;height:6px}
+  #partyDivider.dragging i{transform:scaleX(1.18)}
+  #partyArt{width:min(40vw,23vh,190px)}
+  #partyTitle{font-size:21px;margin:10px 0 2px}
+  #partyArtist{font-size:15px;margin-bottom:8px}
+  .partyCtl{gap:14px;margin-top:4px}
+  .partyCtl button{min-width:48px;min-height:48px}
+  .partyCtl svg.ic{width:30px;height:30px}
+  .partyCtl .big svg.ic{width:52px;height:52px}
+  #partyLightsBtn{margin-top:6px;min-height:44px}
+  .pQ{min-height:56px}
+  .pRes .add{width:44px;height:44px}
+}
+/* Téléphone paysage : lecture en deux colonnes, soirée resserrée. */
+@media(max-height:500px) and (orientation:landscape){
+  #now{flex-direction:row}
+  #nowScene{flex:1.1 1 0}
+  #nowSceneIn,.nowCloneIn{padding-top:calc(8px + env(safe-area-inset-top))}
+  .grab{display:none}
+  #nowIn{flex:0 0 44%;justify-content:center;padding-top:calc(10px + env(safe-area-inset-top))}
+  #nowTitle,.nowCloneTitle{font-size:20px;margin-top:10px}
+  .edgeLights{width:44px}
+  #partyPanels{top:calc(56px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));
+    left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+  #partyTop{top:calc(8px + env(safe-area-inset-top))}
+  .partyBtn{padding:8px 14px;font-size:13px;min-height:40px}
+  #partyLeft{padding:10px 14px}
+  #partyArt{width:min(100%,30vh,220px)}
+  #partyTitle{font-size:20px;margin:8px 0 2px}
+  #partyArtist{font-size:14px;margin-bottom:6px}
+  .partyCtl svg.ic{width:28px;height:28px}
+  .partyCtl .big svg.ic{width:48px;height:48px}
+  main{padding-bottom:96px}
+  body.has-mini main{padding-bottom:96px}
+}
 #pullRefresh{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:200;background:rgba(28,28,32,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
 </style>
 </head>
@@ -497,7 +590,7 @@ nav button i svg.ic{width:25px;height:25px}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v30";
+const APP_VERSION="v31";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1511,7 +1604,7 @@ async function removeTrackFromPlaylist(t){
 function viewSettings(){
   app.innerHTML=`<h1>Réglages</h1>
   <div class="actions"><button class="btn green" id="refreshApp">Actualiser l'app</button><button class="btn ghost" id="settingsParty">${icon("party")} Mode soirée</button></div>
-  <p class="sub">Version ${APP_VERSION}. « Actualiser l'app » recharge la dernière version sans te déconnecter de Spotify et sans perdre tes réglages ni tes épingles. Sur l'accueil ou la bibliothèque, tu peux aussi tirer la page vers le bas pour actualiser.</p>
+  <p class="sub">Version ${APP_VERSION}. « Actualiser l'app » recharge la dernière version sans te déconnecter de Spotify et sans perdre tes réglages ni tes épingles. Sur l'accueil ou la bibliothèque, tu peux aussi tirer la page vers le bas pour actualiser. Sur téléphone : Android, Chrome, menu ⋮ puis « Installer l'application » ; iPhone, Safari, Partager puis « Sur l'écran d'accueil ».</p>
   <h2>Fermeture du lecteur</h2>
   <div class="card banner">Mettre la musique en pause quand tu fermes <b>entièrement</b> le lecteur. Verrouiller l'iPad, changer d'app ou mettre le lecteur en arrière-plan ne coupe rien : la musique continue écran éteint comme avant. Honnêtement : si iOS tue la page d'un coup, il peut ne pas laisser partir la demande de pause ; le lecteur envoie l'appel le plus fiable possible au moment de la fermeture, mais Apple ne le garantit pas à 100 %.</div>
   <div class="chips" id="closeChips">
@@ -2320,7 +2413,8 @@ document.addEventListener("click",e=>{
    trait gris. Positions mémorisées en proportions de l'écran, donc
    valables en portrait comme en paysage. */
 let _partyOn=false;
-const partySplitDefault=()=>innerWidth>innerHeight?.46:.5;
+const partyPortraitPhone=()=>matchMedia("(max-width:700px) and (orientation:portrait)").matches;
+const partySplitDefault=()=>partyPortraitPhone()?.52:innerWidth>innerHeight?.46:.5;
 function partyPlace(){
   const split=Math.min(.68,Math.max(.3,store.get("partySplit",partySplitDefault())));
   $("#partyPanels").style.setProperty("--split",(split*100)+"%");
@@ -2452,15 +2546,15 @@ function plDraw(canvas,side,t,playing,level){
   ctx.clearRect(0,0,w,h);
   ctx.globalCompositeOperation="lighter";
   const dir=side?-1:1;
-  const baseX=side?w-30:30;
+  const baseX=side?w-Math.min(30,w*.38):Math.min(30,w*.38);
   const inten=.35+.65*plState.intensity;
-  const amp=(7+30*level)*inten;
+  const amp=(7+30*level)*inten*Math.max(.42,Math.min(1,w/110));
   const alpha=(.3+.7*Math.min(1,level+.25))*inten;
   const style=plState.style;
   if(style==="halo"){
     // Grand halo doux qui respire depuis le bord, fil central à peine là.
     const breathe=.55+.45*Math.sin(t*1.6+side*2.1)*(playing?1:.35);
-    const g=ctx.createLinearGradient(side?w:0,0,side?w-110:110,0);
+    const g=ctx.createLinearGradient(side?w:0,0,side?0:w,0);
     g.addColorStop(0,plColorAt(.5,.5*breathe*inten));
     g.addColorStop(1,plColorAt(.5,0));
     ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
@@ -2478,7 +2572,7 @@ function plDraw(canvas,side,t,playing,level){
     for(let i=0;i<14;i++){
       const seed=Math.sin(i*127.1+side*311.7)*43758.5453;
       const rnd=seed-Math.floor(seed);
-      const x=(side?w-12-rnd*62:12+rnd*62);
+      const x=(side?w-8-rnd*(w-20):8+rnd*(w-20));
       const speed=(playing?.16+.22*rnd:.03);
       const head=((t*speed+rnd*7)%1.25)-.12;
       const len=.14+.2*rnd;
@@ -2599,7 +2693,8 @@ addEventListener("resize",()=>{if(_partyOn)partyPlace()});
 document.addEventListener("visibilitychange",()=>{
   const bg=$("#partyBg");if(bg)bg.style.animationPlayState=document.hidden?"paused":"running";
 });
-/* Trait gris entre les volets : glisser horizontal seulement. */
+/* Trait gris entre les volets : horizontal sur iPad et paysage,
+   vertical sur téléphone portrait où les volets sont empilés. */
 (function(){
   let d=null;
   const div=$("#partyDivider"),panels=$("#partyPanels");
@@ -2611,7 +2706,8 @@ document.addEventListener("visibilitychange",()=>{
   div.addEventListener("pointermove",e=>{
     if(!d||e.pointerId!==d.id)return;
     const r=panels.getBoundingClientRect();
-    const split=Math.min(.68,Math.max(.3,(e.clientX-r.left)/r.width));
+    const raw=partyPortraitPhone()?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width;
+    const split=Math.min(.68,Math.max(.3,raw));
     panels.style.setProperty("--split",(split*100)+"%");
     d.split=split;
   },{passive:true});
