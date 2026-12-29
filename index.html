@@ -487,6 +487,19 @@ nav button i svg.ic{width:25px;height:25px}
   #nowArtist,.nowCloneArtist{margin-bottom:14px}
   #nowIn{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 }
+html,body{overscroll-behavior-y:none}
+#now{overscroll-behavior:none;touch-action:none}
+#nowScene,#nowArtWrap,#nowArt{touch-action:none}
+#now input[type=range]{touch-action:auto}
+.quickItem{position:relative;display:flex}
+.quickItem>button:first-child{flex:1}
+.quickPlay{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.4);z-index:2}
+.quickPlay svg.ic{width:19px;height:19px}
+.radioBadge{display:inline-flex;align-items:center;gap:7px;background:rgba(250,45,72,.18);border:1px solid rgba(250,45,72,.45);color:#ffb3bc;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+.collabCode{font-size:34px;font-weight:900;letter-spacing:.18em;text-align:center;margin:10px 0}
+#collabQr{display:flex;justify-content:center;margin:12px 0}
+#collabQr canvas,#collabQr img{background:#fff;padding:10px;border-radius:16px}
+.guestHead{text-align:center;padding:18px 0 6px}
 #pullRefresh{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:200;background:rgba(28,28,32,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
 </style>
 </head>
@@ -585,6 +598,7 @@ nav button i svg.ic{width:25px;height:25px}
   <canvas class="edgeLights right" id="partyLightR" aria-hidden="true"></canvas>
   <div id="partyTop">
     <button class="partyBtn" id="partyReset">Réinitialiser la disposition</button>
+    <button class="partyBtn" id="partyCollab"><svg class="ic"><use href="#i-plus"/></svg> Invités QR</button>
     <button class="partyBtn" id="partyClose"><svg class="ic"><use href="#i-x"/></svg> Quitter</button>
   </div>
   <div id="partyPanels">
@@ -621,14 +635,14 @@ nav button i svg.ic{width:25px;height:25px}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v35";
+const APP_VERSION="v36";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
 const store={get(k,d){try{const v=localStorage.getItem("lm_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){localStorage.setItem("lm_"+k,JSON.stringify(v))},del(k){localStorage.removeItem("lm_"+k)}};
 const SCOPES="user-read-private user-read-email user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private user-follow-read user-follow-modify user-read-playback-state user-modify-playback-state user-read-currently-playing user-read-recently-played user-top-read ugc-image-upload streaming";
 const S={clientId:store.get("clientId",""),token:store.get("token",null),user:null,playlists:[],albums:[],artists:[],liked:[],view:"home",libTab:"playlists",searchTab:"track",player:null,deviceId:null,sdkReady:false,
-recent:[],topTracks:[],pins:store.get("pins",[]),fade:store.get("fade",{on:true,secs:4}),autoQueue:store.get("autoQueue",true),pauseOnClose:store.get("pauseOnClose",true),userVol:store.get("userVol",.7),seq:{list:[],idx:0,contextUri:null},queueAdds:[],wantPlaying:false,likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
+recent:[],topTracks:[],pins:store.get("pins",[]),fade:store.get("fade",{on:true,secs:4}),automix:store.get("automix",{on:true,secs:6}),radio:null,radioPool:[],autoQueue:store.get("autoQueue",true),pauseOnClose:store.get("pauseOnClose",true),userVol:store.get("userVol",.7),seq:{list:[],idx:0,contextUri:null},queueAdds:[],wantPlaying:false,likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
 const DEMO=[
 {id:"d1",name:"Golden Hour (démo)",artists:[{name:"Artiste démo"}],duration_ms:214000,uri:"demo:1",grad:"linear-gradient(135deg,#f59e0b,#ef4444)",album:{name:"Démo",images:[]}},
 {id:"d2",name:"Nuit électrique (démo)",artists:[{name:"Artiste démo"}],duration_ms:187000,uri:"demo:2",grad:"linear-gradient(135deg,#334155,#0ea5e9)",album:{name:"Démo",images:[]}},
@@ -995,13 +1009,22 @@ function applyGain(g,force){
 function cancelFade(){
   if(_fade.phase||_fade.gain<1){_fade.phase=null;applyGain(1,true)}
 }
+/* AutoMix façon Apple Music, activable/désactivable : le volume baisse
+   en fin de titre et le titre suivant démarre un peu en avance, volume
+   qui remonte, pour un enchaînement sans blanc. Vérité : Spotify ne
+   donne qu'un seul flux dans une page, les deux titres ne jouent jamais
+   ensemble, c'est un fondu calé, pas un vrai croisement. */
+let _automixFor=null;
+function automixShouldAdvance(o){
+  return !!(o.on&&o.playing&&o.local&&o.hasNext&&!o.repeat&&o.remaining>0&&o.remaining<=1500);
+}
 function fadeTick(){
   if(document.hidden){if(_fade.gain<1||_fade.phase)cancelFade();return}
-  if(!S.fade.on||_fade.broken){if(_fade.gain<1)cancelFade();return}
+  if(!S.fade.on&&!S.automix.on||_fade.broken){if(_fade.gain<1)cancelFade();return}
   if(!fadeLocal()||!S.pb.playing){if(_fade.gain<1||_fade.phase)cancelFade();return}
   const dur=S.pb.duration||S.pb.track.duration_ms||0;
   if(!dur)return;
-  const total=Math.min(S.fade.secs*1000,dur/4);
+  const total=Math.min((S.automix.on?S.automix.secs:S.fade.secs)*1000,dur/4);
   if(_fade.phase==="in"&&_fade.trackId===S.pb.track.id){
     const k=Math.min(1,(Date.now()-_fade.inStart)/_fade.inDur);
     // Remontée douce, départ pas à zéro pour ne pas manger l'attaque.
@@ -1010,6 +1033,14 @@ function fadeTick(){
     return;
   }
   const remaining=dur-curProgress();
+  const nextT=S.seq.list[S.seq.idx+1];
+  if(automixShouldAdvance({on:S.automix.on,playing:S.pb.playing,local:fadeLocal(),
+      hasNext:!!nextT,repeat:S.pb.repeat&&S.pb.repeat!=="off",remaining})){
+    const key=S.pb.track.id+"->"+nextT.id;
+    if(_automixFor!==key){_automixFor=key;_fade.phase="out";_fade.trackId=S.pb.track.id;
+      applyGain(.12,true);playList(S.seq.list,S.seq.idx+1,null,{keepFade:true});}
+    return;
+  }
   if(remaining>0&&remaining<=total){
     _fade.phase="out";_fade.trackId=S.pb.track.id;
     applyGain(Math.sin((remaining/total)*(Math.PI/2)));
@@ -1019,9 +1050,9 @@ function fadeTick(){
   }
 }
 function fadeOnTrackChange(){
-  if(_fade.phase==="out"&&S.fade.on&&fadeLocal()&&S.pb.playing&&!document.hidden){
+  if(_fade.phase==="out"&&(S.fade.on||S.automix.on)&&fadeLocal()&&S.pb.playing&&!document.hidden){
     _fade.phase="in";_fade.trackId=S.pb.track.id;_fade.inStart=Date.now();
-    _fade.inDur=Math.min(S.fade.secs,3)*1000;
+    _fade.inDur=S.automix.on?2600:Math.min(S.fade.secs,3)*1000;
     applyGain(.15,true);
     // Filet de sécurité : volume restauré quoi qu'il arrive.
     setTimeout(()=>{if(_fade.phase==="in"&&Date.now()-_fade.inStart>=_fade.inDur)cancelFade()},_fade.inDur+600);
@@ -1224,7 +1255,7 @@ async function viewHome(){
   }
   const renderHome=()=>{
     const name=S.user?esc((S.user.display_name||"").split(" ")[0]):"";
-    const quick=[`<button data-open-liked="1">${likedArtHTML()}<span>Titres likés</span></button>`,
+    const quick=[`<div class="quickItem"><button data-open-liked="1">${likedArtHTML()}<span>Titres likés</span></button><button class="quickPlay" data-play-liked="1" aria-label="Lire les titres likés">${icon("play")}</button></div>`,
       S.recent[0]?`<button data-play-track="${esc(S.recent[0].uri)}" data-ctx="recent" data-idx="0">${artHTML(S.recent[0],100)}<span>Reprendre</span></button>`:"",
       S.playlists[0]?`<button data-open-playlist="${esc(S.playlists[0].id)}">${artHTML(S.playlists[0],100)}<span>${esc(S.playlists[0].name)}</span></button>`:"",
       `<button data-goto="search">${icon("search")}<span>Rechercher</span></button>`].filter(Boolean).join("");
@@ -1392,6 +1423,7 @@ function detailView(obj,title,sub,tracks,contextUri,opts={}){window._detailOpen=
     <div class="hero">${artHTML(obj,640)}<div><h1>${esc(title)}</h1><p class="sub">${esc(sub)}${tracks.length?" · "+tracks.length+" titres":""}</p></div></div>
     <div class="actions"><button class="btn" id="playAll">${icon("play")} Lecture</button>
     <button class="btn ghost" id="playShuffle">${icon("shuffle")} Aléatoire</button>
+    <button class="btn ghost" id="playRadio">${icon("party")} Radio</button>
     ${opts.mine?`<button class="btn ghost" id="plAdd">${icon("plus")} Ajouter des titres</button>
     <button class="btn ghost" id="plMenu" aria-label="Options de la playlist">${icon("dots")}</button>`:""}</div></div>
     ${opts.note?`<div class="card banner">${esc(opts.note)}</div>`:""}
@@ -1418,6 +1450,7 @@ function detailView(obj,title,sub,tracks,contextUri,opts={}){window._detailOpen=
     if(pm)pm.onclick=()=>playlistMenu();
     renderSuggestions();}
   $("#playAll").onclick=()=>playList(window._detail.tracks,0,contextUri);
+  $("#playRadio").onclick=()=>startRadio(window._detail.tracks[0]||null,title,window._detail.tracks);
   $("#playShuffle").onclick=async()=>{await setShuffle(true);
     const t=window._detail.tracks;playList(t,t.length?Math.floor(Math.random()*t.length):0,contextUri)};
   window.scrollTo(0,0);
@@ -1679,6 +1712,16 @@ function viewSettings(){
   </div>
   <h2>Lecture</h2>
   <div class="card banner">Lire directement dans cette page demande <b>Spotify Premium</b>. Sans Premium, tu peux quand même parcourir tes playlists et contrôler tes appareils Spotify Connect avec le bouton Appareils pendant la lecture.</div>
+  <h2>AutoMix entre les titres</h2>
+  <div class="card banner">Enchaînement façon Apple Music : le volume baisse en fin de titre et le suivant démarre un peu en avance, volume qui remonte, sans blanc entre les deux. Vérité simple : Spotify ne donne qu'un seul flux dans une page, les deux titres ne jouent jamais ensemble, c'est un fondu calé, pas un vrai croisement. Marche quand la musique joue <b>dans cette page</b> et que le titre suivant est connu du lecteur.</div>
+  <div class="chips" id="automixChips">
+    <button class="chip ${S.automix.on?"on":""}" data-automix="on">AutoMix activé</button>
+    <button class="chip ${!S.automix.on?"on":""}" data-automix="off">AutoMix désactivé</button>
+    ${[4,6,8].map(n=>`<button class="chip ${S.automix.secs===n?"on":""}" data-automixsecs="${n}">${n} s</button>`).join("")}
+  </div>
+  <h2>Playlist collaborative</h2>
+  <div class="card banner">En soirée, tes potes scannent un QR code et ajoutent des titres depuis leur téléphone, <b>sans compte Spotify</b> et sans accès à ton compte. Toi seul peux retirer un titre, bloquer un invité ou arrêter la session. Gratuit, rien à installer.</div>
+  <div class="actions"><button class="btn green" id="settingsCollab">${icon("plus")} Ouvrir la playlist collaborative</button></div>
   <h2>Fondu entre les titres</h2>
   <div class="card banner">Baisse douce du volume en fin de titre, remontée au début du suivant. Spotify ne donne qu'un seul flux dans une page, donc pas de vrai fondu croisé des deux titres à la fois. Le fondu marche quand la musique joue <b>dans cette page</b> ; sur un appareil Connect, il est désactivé pour ne pas toucher au volume de l'autre appareil.</div>
   <div class="chips" id="fadeChips">
@@ -1697,12 +1740,19 @@ function viewSettings(){
   <div class="card banner">Écran éteint : le lecteur garde la session audio et reprend tout seul si iOS coupe en arrière-plan, mais une page web n'a pas les droits d'une vraie app, Apple peut quand même suspendre Spotify après un moment. Si ça coupe encore, le contournement fiable : lance la musique sur ton téléphone ou l'Echo Dot avec le bouton Appareils, elle continuera écran éteint et tu la contrôles depuis ici.</div>
   <div class="card banner"><b>Raccourci écran d'accueil.</b> Si ton raccourci ouvre une autre page (par exemple une activité de classe), supprime-le, ouvre <b>louskyfly.github.io/lecteur-musique</b> dans Safari, puis Partager, « Sur l'écran d'accueil ». Le nouveau raccourci aura l'icône rouge à note blanche et ouvrira ce lecteur.</div>
   <h2>Limites honnêtes</h2>
-  <div class="card banner">L'API publique Spotify ne donne pas : les paroles, la radio et le DJ IA, les téléchargements hors ligne, ni les podcasts complets. Rien de tout ça n'est simulé ici.</div>`;
+  <div class="card banner">L'API publique Spotify ne donne pas : les paroles, sa radio officielle et le DJ IA, les téléchargements hors ligne, ni les podcasts complets. La radio du lecteur est construite avec tes vraies données, tops, likés et écoutes récentes, pas celle de Spotify.</div>`;
   const cid=$("#cid");cid.addEventListener("change",()=>{S.clientId=cid.value.trim();store.set("clientId",S.clientId);toast("Client ID enregistré sur cet appareil.")});
   const login=$("#login");if(login)login.onclick=()=>{S.clientId=cid.value.trim();store.set("clientId",S.clientId);connect()};
   const logout=$("#logout");if(logout)logout.onclick=()=>{store.del("token");S.token=null;S.user=null;S.playlists=[];toast("Déconnecté de Spotify.");show("settings")};
   $("#demoBtn").onclick=()=>{S.demo.on?stopDemo():startDemo()};
   $("#settingsParty").onclick=partyOpen;
+  $("#settingsCollab").onclick=showCollab;
+  $("#automixChips").querySelectorAll("[data-automix]").forEach(b=>b.onclick=()=>{
+    S.automix.on=b.dataset.automix==="on";store.set("automix",S.automix);
+    if(!S.automix.on)cancelFade();viewSettings();
+    toast(S.automix.on?"AutoMix activé.":"AutoMix désactivé.")});
+  $("#automixChips").querySelectorAll("[data-automixsecs]").forEach(b=>b.onclick=()=>{
+    S.automix.secs=+b.dataset.automixsecs;S.automix.on=true;store.set("automix",S.automix);viewSettings()});
   $("#refreshApp").onclick=()=>refreshApp();
   $("#closeChips").querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{
     S.pauseOnClose=b.dataset.close==="on";store.set("pauseOnClose",S.pauseOnClose);viewSettings();
@@ -1734,8 +1784,9 @@ async function playOnDevice(dev,tracks,idx,contextUri){
   const body=contextUri?{context_uri:contextUri,offset:{position:idx||0}}:{uris:(tracks||[]).map(t=>t.uri),offset:{position:idx||0}};
   await api("/me/player/play?device_id="+dev,{method:"PUT",body:JSON.stringify(body)});
 }
-async function playList(tracks,idx,contextUri){
-  cancelFade();
+async function playList(tracks,idx,contextUri,opts={}){
+  if(!opts.keepFade)cancelFade();
+  if(S.radio&&tracks!==S.seq.list&&!opts.keepRadio)S.radio=null;
   if(S.demo.on){demoStart(idx);return}
   if(tracks&&tracks.length)S.seq={list:tracks.slice(),idx:idx||0,contextUri:contextUri||null,dirty:false};
   if((!tracks||!tracks.length)&&!contextUri)return;
@@ -1876,7 +1927,7 @@ function demoCtl(a){
 }
 /* ---------- Modales ---------- */
 function openSheet(html){const sh=$("#sheet");sh.style.transform="";sh.innerHTML='<div class="sheetGrab" aria-hidden="true"></div>'+html;$("#modal").classList.add("open")}
-function closeSheet(){$("#modal").classList.remove("open");window._queueOpen=false}
+function closeSheet(){$("#modal").classList.remove("open");window._queueOpen=false;window._collabSheetOpen=false}
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeSheet()});
 /* Fermer la feuille en la glissant vers le bas par sa poignée. */
 (function(){let g=null;const sh=$("#sheet");
@@ -1899,6 +1950,7 @@ function trackMenu(id){
     <button class="item" data-menu="queue">${icon("queue")} Ajouter à la file d'attente</button>
     <button class="item" data-menu="like">${icon("heart")} Aimer / ne plus aimer</button>
     <button class="item" data-menu="addpl">${icon("plus")} Ajouter à une playlist</button>
+    <button class="item" data-menu="radio">${icon("party")} Radio à partir de ce titre</button>
     ${plMine()&&window._detail.tracks.some(x=>x.id===t.id)?`<button class="item" data-menu="rmpl" style="color:#ff6b7a">${icon("trash")} Retirer de cette playlist</button>`:""}`);
   $("#sheet").querySelectorAll("[data-menu]").forEach(b=>b.onclick=async()=>{
     const a=b.dataset.menu;closeSheet();
@@ -1914,6 +1966,7 @@ function trackMenu(id){
         toast(c&&c[0]?"Retiré des titres likés":"Ajouté aux titres likés");
       }
       if(a==="addpl")addToPlaylist(t);
+      if(a==="radio")startRadio(t,t.name,[t]);
     }catch(e){toast(e.message)}
   });
 }
@@ -1998,7 +2051,7 @@ function queueAdvanceTick(){
   if(remaining>650||remaining<-4000)return;
   const key=S.pb.track.id+"->"+next.id;
   if(_advFor===key)return;_advFor=key;
-  playList(S.seq.list,S.seq.idx+1,null);
+  playList(S.seq.list,S.seq.idx+1,null,{keepFade:true,keepRadio:true});
 }
 async function addToQueue(t,front){
   if(S.demo.on){toast("File d'attente réelle après connexion Spotify.");return false}
@@ -2023,8 +2076,73 @@ async function addToQueue(t,front){
   }
   toast((front?"Lire ensuite : ":"Ajouté à la file d'attente : ")+t.name);
   if($("#modal").classList.contains("open")&&window._queueOpen)renderQueueSheet();
-  return ok;
+  return true;
 }
+
+/* ---------- Radio du lecteur ----------
+   Spotify a fermé ses recommandations et sa radio aux nouvelles applis.
+   Cette radio est construite avec les vraies données de lou : artistes
+   du titre de départ, tops du mois, titres likés, écoutes récentes,
+   plus une recherche Spotify par artiste de départ. Enchaînement
+   infini : la file se remplit toute seule avant de se vider. */
+function radioScorePool(seedArtists,seedTracks){
+  const seedIds=new Set((seedArtists||[]).map(a=>a.id||a.name));
+  const inSeed=new Set((seedTracks||[]).map(t=>t.id));
+  const topIds=new Set(S.topTracks.map(t=>t.id));
+  const likedIds=new Set([...S.likedRecent,...S.liked].map(t=>t.id));
+  const recentIds=new Set(S.recent.map(t=>t.id));
+  const seen=new Set(),out=[];
+  for(const t of [...(seedTracks||[]),...S.radioPool,...S.topTracks,...S.likedRecent,...S.liked,...S.recent]){
+    if(!t||!t.id||!t.uri||seen.has(t.id))continue;
+    seen.add(t.id);
+    let score=Math.random()*1.2;
+    if((t.artists||[]).some(a=>seedIds.has(a.id||a.name)))score+=3;
+    if(inSeed.has(t.id))score+=1.5;
+    if(topIds.has(t.id))score+=2;
+    if(likedIds.has(t.id))score+=1.5;
+    if(recentIds.has(t.id))score+=1;
+    out.push({t,score});
+  }
+  return out.sort((a,b)=>b.score-a.score).map(x=>x.t);
+}
+function radioPicks(n,exclude){
+  const ex=new Set(exclude||[]);
+  const pool=radioScorePool(S.radio?S.radio.artists:[],S.radio?S.radio.seedTracks:[]);
+  const fresh=pool.filter(t=>!ex.has(t.id));
+  return shuffleArr(fresh.slice(0,Math.max(24,n*4))).slice(0,n);
+}
+async function startRadio(seedTrack,label,seedTracks){
+  if(S.demo.on||!connected()){toast("Connecte Spotify pour lancer la radio.");return}
+  const seeds=(seedTracks&&seedTracks.length?seedTracks:(seedTrack?[seedTrack]:[])).filter(Boolean);
+  const seed=seedTrack||seeds[0];
+  if(!seed){toast("Radio impossible : aucun titre de départ ici.");return}
+  toast("Radio « "+(label||seed.name)+" » : je prépare la suite…");
+  const artists=[];const seenA=new Set();
+  for(const t of seeds.slice(0,12))for(const a of (t.artists||[])){
+    const k=a.id||a.name;if(!seenA.has(k)){seenA.add(k);artists.push(a)}
+  }
+  if(!artists.length&&seed.artists)artists.push(...seed.artists);
+  /* Données fraîches : tops, likés, récents, et titres des artistes de départ. */
+  try{await loadHomeExtras()}catch(e){}
+  S.radioPool=[];
+  for(const a of artists.slice(0,3)){
+    try{
+      const d=await api(`/search?q=${encodeURIComponent('artist:"'+a.name+'"')}&type=track&limit=10`);
+      S.radioPool=S.radioPool.concat(((d.tracks&&d.tracks.items)||[]).filter(Boolean));
+    }catch(e){}
+  }
+  regTracks(S.radioPool);
+  const radio={label:label||seed.name,artists,seedTracks:seeds.slice(0,30)};
+  const exclude=new Set([seed.id]);
+  const picks=radioScorePool(artists,seeds).filter(t=>!exclude.has(t.id));
+  const list=[seed,...shuffleArr(picks.slice(0,40)).slice(0,24)];
+  const playing=playList(list,0,null,{keepRadio:true});
+  S.radio=radio;S.seq.dirty=true;
+  await playing;
+  toast("Radio « "+radio.label+" » lancée, enchaînement sans fin.");
+}
+function stopRadio(){S.radio=null;toast("Radio arrêtée, la file actuelle se termine normalement.")}
+
 /* ---------- File qui se remplit toute seule ----------
    Quand il n'y a plus de titre après celui en cours, on remet des
    titres dans la file avant la fin pour ne jamais s'arrêter :
@@ -2036,12 +2154,13 @@ let _autoBusy=false,_autoCooldownUntil=0;
 const shuffleArr=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 async function autoRefillQueue(ended){
   if(_autoBusy||Date.now()<_autoCooldownUntil)return false;
-  if(!S.autoQueue||S.demo.on||!connected()||!S.pb.track||!S.wantPlaying)return false;
+  if((!S.autoQueue&&!S.radio)||S.demo.on||!connected()||!S.pb.track||!S.wantPlaying)return false;
   if(S.pb.repeat&&S.pb.repeat!=="off")return false; /* Spotify boucle déjà */
   _autoBusy=true;
   try{
     if(!await ensureSeq()){_autoCooldownUntil=Date.now()+30000;return false}
-    if(seqUpcoming().length)return false; /* file de lou intacte, on ne touche à rien */
+    if(seqUpcoming().length&&!S.radio)return false; /* file de lou intacte, on ne touche à rien */
+    if(S.radio&&seqUpcoming().length>2)return false; /* radio déjà pourvue */
     const cur=S.seq.list[S.seq.idx]||S.pb.track;
     const recentIds=new Set(S.seq.list.slice(Math.max(0,S.seq.idx-11),S.seq.idx+1).map(t=>t&&t.id).filter(Boolean));
     if(S.pb.track)recentIds.add(S.pb.track.id);
@@ -2053,7 +2172,7 @@ async function autoRefillQueue(ended){
       }
       return out;
     };
-    let pool=clean(S.seq.list);
+    let pool=S.radio?clean(radioPicks(16,[...recentIds,...seqUpcoming().map(t=>t.id)])):clean(S.seq.list);
     if(pool.length<3){
       if(!S.topTracks.length){
         try{const d=await api("/me/top/tracks?limit=30&time_range=short_term");
@@ -2066,7 +2185,7 @@ async function autoRefillQueue(ended){
       pool=clean([...S.topTracks,...S.likedRecent,...S.recent]);
     }
     if(!pool.length){_autoCooldownUntil=Date.now()+60000;return false}
-    const picks=shuffleArr(pool).slice(0,8).map(t=>({...t,_auto:true}));
+    const picks=shuffleArr(pool).slice(0,S.radio?12:8).map(t=>({...t,_auto:true,_radio:!!S.radio}));
     regTracks(picks);
     for(const t of picks){S.seq.list.push(t);S.queueAdds.push({t,front:false,auto:true})}
     if(window._queueOpen&&$("#modal").classList.contains("open"))renderQueueSheet();
@@ -2081,6 +2200,7 @@ async function autoRefillQueue(ended){
     /* Ajout natif à la file Spotify : enchaînement sans relancer le
        titre en cours. Repli : ré-appliquer l'ordre local. */
     let ok=true,err=null;
+    if(S.radio)S.seq.dirty=true;
     try{
       const dev=(S.activeDevice&&S.activeDevice.id)||S.deviceId||await targetDevice();
       for(const t of picks)
@@ -2101,9 +2221,10 @@ async function autoRefillQueue(ended){
   }finally{_autoBusy=false}
 }
 function autoQueueTick(){
-  if(!S.autoQueue||S.demo.on||!connected()||!S.pb.track||!S.wantPlaying)return;
+  if((!S.autoQueue&&!S.radio)||S.demo.on||!connected()||!S.pb.track||!S.wantPlaying)return;
   if(S.pb.repeat&&S.pb.repeat!=="off")return;
   const seqCur=S.seq.list[S.seq.idx];
+  if(S.radio&&seqCur&&S.pb.track&&seqCur.id===S.pb.track.id&&seqUpcoming().length<=2&&S.pb.playing){autoRefillQueue(false);return}
   if(seqCur&&S.pb.track&&seqCur.id===S.pb.track.id&&seqUpcoming().length)return;
   const dur=S.pb.duration||S.pb.track.duration_ms||0;
   if(!dur)return;
@@ -2163,7 +2284,7 @@ function qRowHTML(t,i,cur){
   return `<div class="qRow ${cur?"cur":""}" data-qrow="${i}">
     ${cur?`<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>`:""}
     ${artHTML(t,100)}
-    <button class="grow" data-qplay="${i}" aria-label="Lire ${esc(t.name)}"><b>${esc(t.name)}</b><span>${esc(artistOf(t))}</span>${t._auto?'<span class="autoBadge">Ajouté auto</span>':""}</button>
+    <button class="grow" data-qplay="${i}" aria-label="Lire ${esc(t.name)}"><b>${esc(t.name)}</b><span>${esc(artistOf(t))}</span>${t._radio?'<span class="autoBadge">Radio</span>':t._auto?'<span class="autoBadge">Ajouté auto</span>':""}</button>
     <span class="dur">${fmt(t.duration_ms)}</span>
     ${cur?"":`<button class="qRemove" data-qremove="${i}" aria-label="Retirer de la file">${icon("x")}</button>
     <span class="qHandle" data-qhandle="${i}" aria-label="Glisser pour réordonner">${icon("grip")}</span>`}
@@ -2183,6 +2304,8 @@ async function removeFromQueue(i){
 function renderQueueSheet(){
   const cur=S.seq.list[S.seq.idx],up=seqUpcoming();
   openSheet(`<h3>File d'attente</h3><p class="sheetSub">${up.length?up.length+" titre"+(up.length>1?"s":"")+" après celui-ci":"Rien après ce titre"}</p>
+    ${S.radio?`<p><span class="radioBadge">${icon("party")} Radio « ${esc(S.radio.label)} »</span> <button class="chip" id="qStopRadio">Arrêter la radio</button></p>`:""}
+    <p><button class="chip" id="qCollab">${icon("plus")} Playlist collaborative, inviter par QR</button></p>
     ${cur?qRowHTML(cur,S.seq.idx,true):'<p class="empty">Rien en lecture.</p>'}
     ${up.length?`<div class="qSep">À suivre</div><div id="qList">${up.map((t,i)=>`<div class="qWrap" data-qwrap="${S.seq.idx+1+i}"><div class="qSwipeBg">${icon("trash")} Supprimer</div>${qRowHTML(t,S.seq.idx+1+i,false)}</div>`).join("")}</div>
     <p class="sub" style="margin-top:12px">Glisse la poignée pour changer l'ordre, sans couper la musique. Glisse un titre vers la gauche ou touche la croix pour le retirer.</p>`
@@ -2192,6 +2315,8 @@ function renderQueueSheet(){
     await playList(S.seq.list,i,null);
   });
   $("#sheet").querySelectorAll("[data-qremove]").forEach(b=>b.onclick=()=>removeFromQueue(+b.dataset.qremove));
+  const sr=$("#qStopRadio");if(sr)sr.onclick=()=>{stopRadio();renderQueueSheet()};
+  const qc=$("#qCollab");if(qc)qc.onclick=showCollab;
 }
 async function showQueue(){
   if(S.demo.on){
@@ -2208,12 +2333,13 @@ async function showQueue(){
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.view));
 $("#dotsBtn").onclick=()=>show("settings");
 document.addEventListener("click",e=>{
-  const el=e.target.closest("[data-open-playlist],[data-open-album],[data-open-artist],[data-open-liked],[data-play-track],[data-track-menu],[data-libtab],[data-searchtab],[data-goto],[data-reconnect],[data-expand-grid]");
+  const el=e.target.closest("[data-open-playlist],[data-open-album],[data-open-artist],[data-open-liked],[data-play-liked],[data-play-track],[data-track-menu],[data-libtab],[data-searchtab],[data-goto],[data-reconnect],[data-expand-grid]");
   if(!el)return;
   if(el.dataset.expandGrid!==undefined){const g=el.closest(".secHead").nextElementSibling;const open=g.classList.toggle("expanded");el.textContent=open?"Réduire":"Tout voir";el.setAttribute("aria-expanded",open)}
   else if(el.dataset.openPlaylist)openPlaylist(el.dataset.openPlaylist);
   else if(el.dataset.openAlbum)openAlbum(el.dataset.openAlbum);
   else if(el.dataset.openArtist)openArtist(el.dataset.openArtist);
+  else if(el.dataset.playLiked!==undefined){(async()=>{if(!S.liked.length)await loadLikedPage(true);if(S.liked.length)playList(S.liked,0,null)})()}
   else if(el.dataset.openLiked!==undefined)openLiked();
   else if(el.dataset.trackMenu)trackMenu(el.dataset.trackMenu);
   else if(el.dataset.playTrack)playTrackUri(el.dataset.playTrack,el.dataset.ctx,+el.dataset.idx);
@@ -2231,9 +2357,47 @@ $("#btnDevices").onclick=showDevices;$("#btnQueue").onclick=showQueue;
 $("#seek").addEventListener("change",e=>{const dur=S.demo.on?(S.pb.track?S.pb.track.duration_ms:0):S.pb.duration;seekTo(dur*e.target.value/1000)});
 $("#vol").value=Math.round(S.userVol*100);
 $("#vol").addEventListener("change",e=>setVolume(+e.target.value));
-let touchY=null;
-$("#now").addEventListener("touchstart",e=>{touchY=e.touches[0].clientY},{passive:true});
-$("#now").addEventListener("touchend",e=>{if(touchY!==null&&e.changedTouches[0].clientY-touchY>90)$("#now").classList.remove("open");touchY=null},{passive:true});
+/* Balayer vers le bas pour sortir de l'aperçu pochette, sans que le
+   navigateur actualise la page : overscroll-behavior:none sur la page
+   et l'écran lecture, touch-action:none sur la scène, geste suivi au
+   doigt, fermeture franche ou retour élastique. Le tirer-pour-actualiser
+   du lecteur ne vit que sur accueil et bibliothèque. */
+(function(){
+  const now=$("#now");let g=null;
+  now.addEventListener("pointerdown",e=>{
+    if(!now.classList.contains("open"))return;
+    if(e.target.closest("button,input,.plPanel"))return;
+    g={x0:e.clientX,y0:e.clientY,dy:0,lock:false,id:e.pointerId,t0:Date.now()};
+  });
+  now.addEventListener("pointermove",e=>{
+    if(!g||e.pointerId!==g.id)return;
+    const dx=e.clientX-g.x0,dy=e.clientY-g.y0;
+    if(!g.lock){
+      if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)){g=null;return} /* slide horizontal */
+      if(dy>12&&dy>Math.abs(dx))g.lock=true;else return;
+    }
+    e.preventDefault();
+    g.dy=Math.max(0,dy);
+    now.style.transition="none";
+    now.style.transform=`translateY(${g.dy}px)`;
+  },{passive:false});
+  const end=e=>{
+    if(!g||e.pointerId!==g.id)return;
+    const dy=g.dy,lock=g.lock,dt=Math.max(1,Date.now()-g.t0);g=null;
+    if(!lock)return;
+    window._suppressClickUntil=Date.now()+350;
+    now.style.transition="transform .38s cubic-bezier(.32,.72,.24,1)";
+    if(dy>110||dy/dt>.55){now.classList.remove("open");now.style.transform=""}
+    else now.style.transform="";
+    setTimeout(()=>{now.style.transition=""},420);
+  };
+  now.addEventListener("pointerup",end);
+  now.addEventListener("pointercancel",end);
+  /* Filet anti pull-to-refresh natif pendant l'aperçu ouvert. */
+  now.addEventListener("touchmove",e=>{
+    if(now.classList.contains("open")&&!e.target.closest("input,.plPanel"))e.preventDefault();
+  },{passive:false});
+})();
 /* Glisser la scène pleine page : gauche = suivant, droite = précédent,
    toute la page suit le doigt, retour élastique si geste trop court. */
 (function(){
@@ -2248,7 +2412,7 @@ $("#now").addEventListener("touchend",e=>{if(touchY!==null&&e.changedTouches[0].
     if(!g||e.pointerId!==g.id)return;
     const dx=e.clientX-g.x0,dy=e.clientY-g.y0;
     if(!g.lock){
-      if(Math.abs(dy)>16&&Math.abs(dy)>Math.abs(dx)){g=null;scene.style.transform="";return}
+      if(Math.abs(dy)>16&&Math.abs(dy)>Math.abs(dx)){g=null;return}
       if(Math.abs(dx)>10)g.lock=true;else return;
     }
     g.dx=dx;
@@ -2825,6 +2989,7 @@ async function partyOpen(){
 function partyClose(){_partyOn=false;$("#party").classList.remove("open");plApplySettings()}
 $("#btnParty").onclick=partyOpen;
 $("#partyClose").onclick=partyClose;
+$("#partyCollab").onclick=showCollab;
 $("#partyReset").onclick=()=>{store.del("partySplit");partyPlace();partySearchExpand(false);toast("Disposition réinitialisée.")};
 $("#partyPlay").onclick=()=>ctl("toggle");
 $("#partyNext").onclick=()=>ctl("next");
@@ -2888,6 +3053,225 @@ $("#partyQ").addEventListener("input",e=>{
     }catch(err){box.innerHTML=`<p class="pEmpty">${esc(err.message)}</p>`}
   },380);
 });
+
+
+/* ---------- Playlist collaborative par QR ----------
+   Soirée : les potes scannent le QR, cherchent un titre depuis leur
+   téléphone et l'ajoutent à la file, sans compte Spotify et sans
+   aucun accès au compte de lou. Transport gratuit sans carte bancaire :
+   relais public MQTT (EMQX, repli Eclipse), le code de session fait
+   office de clé. Les invités envoient titre + artiste, le lecteur de
+   lou retrouve le titre sur Spotify et l'ajoute à SA file. Seul lou
+   peut retirer un titre, bloquer un invité ou arrêter la session.
+   Limite honnête : relais public, donc code à ne montrer qu'aux potes,
+   et session vivante seulement tant que cette page reste ouverte. */
+const COLLAB_BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://mqtt.eclipseprojects.io:443/mqtt"];
+let _collab=null;
+function loadScriptOnce(src){
+  return new Promise((res,rej)=>{
+    if(document.querySelector(`script[src="${src}"]`)){res();return}
+    const sc=document.createElement("script");sc.src=src;
+    sc.onload=()=>res();sc.onerror=()=>rej(new Error("Chargement impossible : "+src));
+    document.head.appendChild(sc);
+  });
+}
+async function mqttConnect(){
+  await loadScriptOnce("https://unpkg.com/mqtt@5/dist/mqtt.min.js");
+  let lastErr=null;
+  for(const url of COLLAB_BROKERS){
+    try{
+      const client=await new Promise((res,rej)=>{
+        const c=mqtt.connect(url,{connectTimeout:6000,reconnectPeriod:0,
+          clientId:"lou-lecteur-"+Math.random().toString(36).slice(2,10)});
+        const to=setTimeout(()=>{try{c.end(true)}catch(e){}rej(new Error("Délai dépassé"))},7000);
+        c.on("connect",()=>{clearTimeout(to);res(c)});
+        c.on("error",e=>{clearTimeout(to);try{c.end(true)}catch(err){}rej(e)});
+      });
+      return client;
+    }catch(e){lastErr=e}
+  }
+  throw lastErr||new Error("Relais collaboratif injoignable.");
+}
+const collabTopic=code=>"lou-lecteur-collab/v1/"+code;
+const collabCodeNew=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),
+  b=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[b%31]).join("");
+async function collabResolveTrack(title,artist){
+  const q1=`track:"${title}" artist:"${artist}"`;
+  for(const q of [q1,title+" "+artist]){
+    try{
+      const d=await api(`/search?q=${encodeURIComponent(q)}&type=track&limit=5`);
+      const items=((d.tracks&&d.tracks.items)||[]).filter(Boolean);
+      if(items.length){
+        const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+        const best=items.find(t=>norm(t.name)===norm(title))||items[0];
+        regTracks([best]);return best;
+      }
+    }catch(e){}
+  }
+  return null;
+}
+async function collabHostReceive(msg){
+  if(!_collab||!msg||typeof msg!=="object")return;
+  const ack=(ok,text)=>{try{_collab.client.publish(collabTopic(_collab.code),
+    JSON.stringify({type:"ack",to:msg.guestId,msgId:msg.msgId,ok,text}))}catch(e){}};
+  if(msg.type==="hello"){
+    _collab.log.unshift({text:(msg.name||"Un invité")+" a rejoint la session.",guestId:msg.guestId,name:msg.name});
+    renderCollabSheet();return;
+  }
+  if(msg.type!=="add")return;
+  const name=String(msg.name||"Invité").slice(0,24);
+  const title=String(msg.title||"").slice(0,120),artist=String(msg.artist||"").slice(0,120);
+  if(!title){ack(false,"Titre manquant.");return}
+  if(_collab.blocked.has(msg.guestId)){ack(false,"Tu es bloqué pour cette session.");return}
+  const count=_collab.counts[msg.guestId]||0;
+  if(count>=15){ack(false,"Limite de 15 titres par invité pour cette session.");return}
+  if(_collab.seen.has(msg.msgId))return;
+  _collab.seen.add(msg.msgId);
+  const t=await collabResolveTrack(title,artist);
+  if(!t){ack(false,"Introuvable sur Spotify : "+title);return}
+  if(seqUpcoming().some(x=>x.id===t.id)){ack(true,"Déjà dans la file : "+t.name);return}
+  const ok=await addToQueue(t,false);
+  if(ok){
+    _collab.counts[msg.guestId]=count+1;
+    _collab.log.unshift({text:name+" a ajouté « "+t.name+" » — "+artistOf(t),guestId:msg.guestId,name,trackId:t.id});
+    ack(true,"Ajouté à la file : "+t.name);
+    if(_partyOn)partyRender();
+  }else ack(false,"Le lecteur n'a pas pu ajouter ce titre.");
+  renderCollabSheet();
+}
+async function collabStart(){
+  if(_collab)return _collab;
+  if(S.demo.on||!connected()){toast("Connecte Spotify d'abord, la session ajoute dans ta file.");return null}
+  const code=collabCodeNew();
+  const client=await mqttConnect();
+  _collab={code,client,blocked:new Set(store.get("collabBlocked",[])),
+    log:[],counts:{},seen:new Set()};
+  client.subscribe(collabTopic(code));
+  client.on("message",(topic,payload)=>{
+    try{collabHostReceive(JSON.parse(payload.toString()))}catch(e){}
+  });
+  client.on("close",()=>{if(_collab&&_collab.client===client)toast("Session collaborative déconnectée du relais.")});
+  return _collab;
+}
+function collabStop(){
+  if(!_collab)return;
+  try{_collab.client.publish(collabTopic(_collab.code),JSON.stringify({type:"closed"}))}catch(e){}
+  try{_collab.client.end(true)}catch(e){}
+  _collab=null;toast("Session collaborative arrêtée.");
+}
+function collabJoinUrl(code){
+  return location.origin+location.pathname+"?join="+code;
+}
+function renderCollabSheet(){
+  if(!$("#modal").classList.contains("open")||!window._collabSheetOpen)return;
+  showCollab(true);
+}
+async function showCollab(keep){
+  window._collabSheetOpen=true;
+  if(!_collab){
+    openSheet(`<h3>Playlist collaborative</h3>
+      <p class="sheetSub">Tes potes scannent un QR code et ajoutent des titres à ta file depuis leur téléphone, sans compte Spotify. Toi seul peux retirer, bloquer ou arrêter.</p>
+      <div class="actions"><button class="btn green" id="collabGo">${icon("plus")} Démarrer la session</button></div>
+      <p class="sub">Gratuit, rien à installer, aucune carte bancaire. La session vit tant que cette page reste ouverte, montre le code seulement à tes potes.</p>`);
+    $("#collabGo").onclick=async()=>{
+      $("#collabGo").disabled=true;$("#collabGo").textContent="Connexion au relais…";
+      try{await collabStart();showCollab(true)}
+      catch(e){toast("Session impossible : "+e.message);window._collabSheetOpen=false;closeSheet()}
+    };
+    return;
+  }
+  const url=collabJoinUrl(_collab.code);
+  openSheet(`<h3>Playlist collaborative</h3>
+    <p class="sheetSub">Tes potes scannent ce QR code, cherchent un titre, il arrive dans ta file.</p>
+    <div id="collabQr"></div>
+    <div class="collabCode">${esc(_collab.code)}</div>
+    <p class="sub" style="word-break:break-all;text-align:center">${esc(url)}</p>
+    <div class="actions"><button class="btn ghost" id="collabCopy">Copier le lien</button>
+    <button class="btn ghost" id="collabQueue">Voir la file</button>
+    <button class="btn" id="collabStop" style="background:#3a3a3c">Arrêter la session</button></div>
+    <h3 style="margin-top:18px">Activité des invités</h3>
+    <div id="collabLog">${_collab.log.length?_collab.log.slice(0,20).map((l,i)=>
+      `<div class="sugRow"><span class="grow"><b>${esc(l.text)}</b></span>
+       ${l.guestId&&!_collab.blocked.has(l.guestId)?`<button class="chip" data-collab-block="${esc(l.guestId)}">Bloquer</button>`:""}
+       ${l.guestId&&_collab.blocked.has(l.guestId)?'<span class="autoBadge">Bloqué</span>':""}</div>`).join("")
+      :'<p class="empty">Personne pour l\'instant. Montre le QR code à tes potes.</p>'}</div>`);
+  try{
+    await loadScriptOnce("https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js");
+    const box=$("#collabQr");
+    if(box&&window.QRCode){const cv=document.createElement("canvas");box.appendChild(cv);
+      QRCode.toCanvas(cv,url,{width:220,margin:1},()=>{})}
+  }catch(e){/* le code et le lien restent affichés */}
+  $("#collabCopy").onclick=async()=>{
+    try{await navigator.clipboard.writeText(url);toast("Lien copié.")}
+    catch(e){toast("Copie impossible ici, le lien est affiché au-dessus.")}
+  };
+  $("#collabQueue").onclick=()=>{window._collabSheetOpen=false;showQueue()};
+  $("#collabStop").onclick=()=>{collabStop();window._collabSheetOpen=false;closeSheet()};
+  $("#sheet").querySelectorAll("[data-collab-block]").forEach(b=>b.onclick=()=>{
+    _collab.blocked.add(b.dataset.collabBlock);
+    store.set("collabBlocked",[..._collab.blocked]);
+    toast("Invité bloqué pour cette session.");showCollab(true);
+  });
+}
+/* Page invité : ?join=CODE, aucun compte, recherche catalogue libre,
+   envoi titre + artiste à l'hôte qui résout sur Spotify. */
+async function guestMode(code){
+  document.body.classList.add("guest");
+  $("#dock").style.display="none";$("#dotsBtn").style.display="none";
+  let guestId=store.get("guestId","");
+  if(!guestId){guestId="g"+Math.random().toString(36).slice(2,12);store.set("guestId",guestId)}
+  app.innerHTML=`<div class="guestHead"><h1>Ajoute un titre</h1>
+    <p class="sub">Session <b>${esc(code)}</b> · pas de compte, tu cherches, ça part dans la file de ton pote.</p></div>
+    <label class="sub" for="guestName">Ton prénom</label>
+    <input type="text" id="guestName" placeholder="Prénom" value="${esc(store.get("guestName",""))}" autocomplete="name">
+    <input type="search" id="guestQ" placeholder="Chercher un titre ou un artiste…" autocomplete="off" style="margin-top:12px">
+    <p class="sub" id="guestStatus">Connexion à la session…</p>
+    <div id="guestResults"></div>`;
+  let client=null;
+  const status=m=>{const el=$("#guestStatus");if(el)el.textContent=m};
+  try{
+    client=await mqttConnect();
+    client.subscribe(collabTopic(code));
+    client.on("message",(topic,payload)=>{
+      try{
+        const msg=JSON.parse(payload.toString());
+        if(msg.type==="ack"&&msg.to===guestId)status(msg.text||(msg.ok?"Ajouté !":"Refusé."));
+        if(msg.type==="closed")status("La session est terminée.");
+      }catch(e){}
+    });
+    const name=()=>($("#guestName").value.trim()||"Invité").slice(0,24);
+    client.publish(collabTopic(code),JSON.stringify({type:"hello",guestId,name:name()}));
+    status("Connecté. Cherche un titre et touche + pour l'ajouter.");
+  }catch(e){status("Connexion à la session impossible, réessaie dans un moment.")}
+  let deb=null;
+  $("#guestQ").addEventListener("input",e=>{
+    clearTimeout(deb);
+    const q=e.target.value.trim(),box=$("#guestResults");
+    if(q.length<2){box.innerHTML="";return}
+    deb=setTimeout(async()=>{
+      box.innerHTML='<div class="spin"></div>';
+      try{
+        const r=await fetch("https://itunes.apple.com/search?term="+encodeURIComponent(q)+
+          "&media=music&entity=song&limit=12&country=FR");
+        const d=await r.json();
+        const items=(d.results||[]).filter(x=>x.trackName);
+        box.innerHTML=items.length?items.map((x,i)=>
+          `<div class="sugRow"><img src="${esc(x.artworkUrl100||"")}" alt="" style="width:48px;height:48px;border-radius:9px">
+           <span class="grow"><b>${esc(x.trackName)}</b><span>${esc(x.artistName||"")}</span></span>
+           <button class="add" data-guest-add="${i}" aria-label="Ajouter à la file">${icon("plus")}</button></div>`).join("")
+          :'<p class="empty">Rien trouvé, essaie autrement.</p>';
+        box.querySelectorAll("[data-guest-add]").forEach(b=>b.onclick=()=>{
+          const x=items[+b.dataset.guestAdd];if(!x||!client)return;
+          const name=($("#guestName").value.trim()||"Invité").slice(0,24);
+          store.set("guestName",name);
+          client.publish(collabTopic(code),JSON.stringify({type:"add",guestId,name,
+            msgId:guestId+"-"+Date.now(),title:x.trackName,artist:x.artistName||""}));
+          status("Envoyé : "+x.trackName+" — en attente du lecteur…");
+        });
+      }catch(err){box.innerHTML='<p class="empty">Recherche impossible pour l\'instant.</p>'}
+    },380);
+  });
+}
 
 /* ---------- Actualisation et fermeture complète ---------- */
 async function refreshApp(){
@@ -2965,6 +3349,8 @@ addEventListener("pagehide",pauseOnFullClose);
 /* ---------- Démarrage ---------- */
 (async()=>{
   try{sessionStorage.removeItem("lm_refreshing")}catch(e){}
+  const joinCode=new URLSearchParams(location.search).get("join");
+  if(joinCode){guestMode(joinCode.toUpperCase().slice(0,12));return}
   initMediaSession();
   await handleCallback();
   if(connected()){initPlayer();pollPlayback()}
