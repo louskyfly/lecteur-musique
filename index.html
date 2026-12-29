@@ -95,17 +95,21 @@ nav button.on{color:var(--acc)}
 #mini .ctl{font-size:27px;padding:6px}
 #miniBar{position:absolute;left:14px;right:14px;bottom:4px;height:3px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
 #miniBar i{display:block;height:100%;width:0;background:#fff}
-#now{position:fixed;inset:0;z-index:40;transform:translateY(103%);transition:transform .45s cubic-bezier(.32,.72,.24,1);overflow:hidden;background:#111}
+#now{position:fixed;inset:0;z-index:40;transform:translateY(103%);transition:transform .45s cubic-bezier(.32,.72,.24,1);overflow:hidden;background:#111;display:flex;flex-direction:column}
 #now.open{transform:none}
-#nowBg{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(70px) saturate(1.6) brightness(.6)}
-#nowIn{position:relative;height:100%;max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 26px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+#nowScene{position:relative;flex:1;min-height:0;will-change:transform;touch-action:pan-y}
+.nowSceneClone{position:absolute;left:0;right:0;top:0;z-index:1;will-change:transform;pointer-events:none;overflow:hidden}
+#nowBg,.nowCloneBg{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(70px) saturate(1.6) brightness(.6)}
+#nowSceneIn,.nowCloneIn{position:relative;height:100%;max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 26px 0;display:flex;flex-direction:column}
+#nowIn{position:relative;z-index:2;width:100%;max-width:560px;margin:0 auto;padding:0 26px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.nowCloneArt{width:min(100%,52vh);aspect-ratio:1;margin:auto;border-radius:20px;object-fit:cover;box-shadow:0 26px 64px rgba(0,0,0,.6)}
+.nowCloneTitle{font-size:24px;font-weight:800;margin:20px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nowCloneArtist{color:var(--mut);font-size:19px;margin:0 0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grab{width:44px;height:5px;border-radius:5px;background:rgba(255,255,255,.4);margin:0 auto 14px;flex:none}
 #nowArt{width:min(100%,52vh);aspect-ratio:1;margin:auto;border-radius:20px;object-fit:cover;box-shadow:0 26px 64px rgba(0,0,0,.6);transition:transform .35s}
 #nowArt.small{transform:scale(.88)}
 #nowArtWrap{overflow:hidden;touch-action:pan-y}
 #nowArt{will-change:transform,opacity;touch-action:pan-y;-webkit-user-drag:none;user-select:none}
-#nowTitle,#nowArtist{transition:transform .32s cubic-bezier(.32,.72,.24,1),opacity .32s}
-#nowTitle.slideOut,#nowArtist.slideOut{opacity:0}
 .sugRow{display:flex;align-items:center;gap:12px;padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.08)}
 .sugRow img,.sugRow .ph{width:46px;height:46px;border-radius:8px;object-fit:cover;flex:none}
 .sugRow .grow{flex:1;min-width:0}.sugRow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -152,6 +156,15 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 .devCheck{flex:none;width:26px;height:26px;border-radius:50%;background:var(--green);color:#062b14;display:flex;align-items:center;justify-content:center}
 .devCheck svg.ic{width:15px;height:15px}
 .sheet .item.on .grow b{color:var(--green)}
+.btSec{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+.btSec h4{margin:0 2px 4px;font-size:16px;font-weight:800}
+.btSec .btDiff{color:rgba(255,255,255,.62);font-size:13px;margin:0 2px 12px;line-height:1.45}
+.btBtn{display:flex;width:100%;align-items:center;gap:13px;text-align:left;padding:13px 10px;font-size:16px;font-weight:700;border-radius:14px;background:rgba(255,255,255,.09)}
+.btBtn:active{background:rgba(255,255,255,.16)}
+.btBtn[disabled]{opacity:.55}
+.btBtn span{color:rgba(255,255,255,.6);font-size:13.5px;font-weight:400;display:block}
+.btGuide{margin:12px 2px 2px;padding-left:20px;color:rgba(255,255,255,.78);font-size:14px;line-height:1.55}
+.btGuide b{color:#fff}
 #toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:60;background:rgba(40,40,46,.95);border:1px solid var(--line);padding:12px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:sp 0.8s linear infinite;margin:36px auto}
@@ -374,13 +387,17 @@ nav button i svg.ic{width:25px;height:25px}
 
 
 <section id="now" aria-label="Lecture en cours">
-  <div id="nowBg"></div>
   <button id="btnParty" aria-label="Mode soirée" title="Mode soirée"><svg class="ic"><use href="#i-party"/></svg></button>
+  <div id="nowScene">
+    <div id="nowBg"></div>
+    <div id="nowSceneIn">
+      <div class="grab"></div>
+      <div id="nowArtWrap"><img id="nowArt" alt="Pochette"></div>
+      <div id="nowTitle">—</div>
+      <p id="nowArtist">—</p>
+    </div>
+  </div>
   <div id="nowIn">
-    <div class="grab"></div>
-    <div id="nowArtWrap"><img id="nowArt" alt="Pochette"></div>
-    <div id="nowTitle">—</div>
-    <p id="nowArtist">—</p>
     <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Progression">
     <div class="times"><span id="tCur">0:00</span><span id="tEnd">-0:00</span></div>
     <div class="controls">
@@ -799,29 +816,48 @@ function fadeOnTrackChange(){
   }else if(_fade.gain<1)cancelFade();
 }
 setInterval(fadeTick,120);
-let _slideDir=1,_artAnim=false;
-function slideArt(dir,newSrc){
-  const art=$("#nowArt");if(!art||!$("#now").classList.contains("open")){if(newSrc)art.src=newSrc;return}
-  if(_artAnim){if(newSrc)art.src=newSrc;return}
+let _slideDir=1,_artAnim=false,_sceneOut=0;
+const _preloaded=new Set();
+function preloadCovers(){
+  if(!S.seq.list.length)return;
+  [S.seq.idx+1,S.seq.idx-1].forEach(i=>{
+    const t=S.seq.list[i];if(!t)return;
+    const u=imgOf(t,640);if(!u||_preloaded.has(u))return;
+    _preloaded.add(u);const im=new Image();im.src=u;if(im.decode)im.decode().catch(()=>{});
+  });
+}
+function slideArt(dir,newSrc,old){
+  const art=$("#nowArt"),scene=$("#nowScene");
+  if(!art||!scene||!$("#now").classList.contains("open")){if(newSrc)art.src=newSrc;return}
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){if(newSrc)art.src=newSrc;scene.style.transform="";_sceneOut=0;return}
   _artAnim=true;
-  const w=art.offsetWidth||300;
-  art.style.transition="transform .22s cubic-bezier(.32,.72,.24,1),opacity .22s";
-  art.style.transform=`translateX(${-dir*w*.72}px) scale(.94)`;art.style.opacity=".25";
-  ["#nowTitle","#nowArtist"].forEach(sel=>{const el=$(sel);
-    el.style.transform=`translateX(${-dir*26}px)`;el.classList.add("slideOut")});
-  setTimeout(()=>{
-    if(newSrc)art.src=newSrc;
-    art.style.transition="none";
-    art.style.transform=`translateX(${dir*w*.72}px) scale(.94)`;art.style.opacity=".25";
-    ["#nowTitle","#nowArtist"].forEach(sel=>{const el=$(sel);el.style.transform=`translateX(${dir*26}px)`});
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      art.style.transition="transform .34s cubic-bezier(.32,.72,.24,1),opacity .34s";
-      art.style.transform="";art.style.opacity="";
-      ["#nowTitle","#nowArtist"].forEach(sel=>{const el=$(sel);
-        el.style.transform="";el.classList.remove("slideOut")});
-      setTimeout(()=>{_artAnim=false},360);
-    }));
-  },225);
+  const ease="transform .48s cubic-bezier(.32,.72,.24,1)";
+  /* Scène sortante : clone pleine largeur (fond + pochette + titre + artiste). */
+  let clone=null;
+  if(!_sceneOut&&old&&old.src){
+    clone=document.createElement("div");clone.className="nowSceneClone";
+    clone.style.height=scene.offsetHeight+"px";
+    clone.innerHTML=`<div class="nowCloneBg"></div><div class="nowCloneIn"><div class="grab"></div><img class="nowCloneArt" alt=""><div class="nowCloneTitle"></div><p class="nowCloneArtist"></p></div>`;
+    clone.querySelector(".nowCloneBg").style.backgroundImage=old.bg||"";
+    clone.querySelector(".nowCloneArt").src=old.src;
+    clone.querySelector(".nowCloneTitle").textContent=old.title||"";
+    clone.querySelector(".nowCloneArtist").textContent=old.artist||"";
+    $("#now").appendChild(clone);
+  }
+  if(newSrc)art.src=newSrc;
+  /* Nouvelle scène hors écran du côté d'entrée, puis tout glisse ensemble. */
+  scene.style.transition="none";
+  scene.style.transform=`translateX(${dir*100}%)`;
+  if(clone){clone.style.transition="none";clone.style.transform="translateX(0)"}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    scene.style.transition=ease;scene.style.transform="translateX(0)";
+    if(clone){clone.style.transition=ease;clone.style.transform=`translateX(${-dir*100}%)`}
+    setTimeout(()=>{
+      if(clone)clone.remove();
+      scene.style.transition="";scene.style.transform="";
+      _artAnim=false;_sceneOut=0;
+    },500);
+  }));
 }
 function setTrack(t){
   const changed=!S.pb.track||S.pb.track.id!==t.id;
@@ -835,8 +871,9 @@ function setTrack(t){
       setTimeout(()=>{a.play().catch(()=>{});setTimeout(()=>{_anchorSyncing=false},80)},60)}
   }
   const u=imgOf(t,640);
+  const _oldScene={src:$("#nowArt").getAttribute("src")||"",title:$("#nowTitle").textContent,artist:$("#nowArtist").textContent,bg:$("#nowBg").style.backgroundImage};
   if(u){$("#bgBlur").style.backgroundImage=`url("${u}")`;$("#nowBg").style.backgroundImage=`url("${u}")`;
-    if(changed)slideArt(_slideDir,u);else $("#nowArt").src=u;
+    if(changed)slideArt(_slideDir,u,_oldScene);else $("#nowArt").src=u;
     $("#miniArt").src=imgOf(t,300)||u;$("#miniArt").style.display=""}
   else{$("#nowArt").removeAttribute("src");$("#miniArt").style.display="none"}
   $("#nowTitle").textContent=t.name;$("#nowArtist").textContent=artistOf(t);
@@ -854,6 +891,7 @@ function setTrack(t){
   }
   if(S.demo.on)S.pb.liked=S.demo.liked.has(t.id);
   updateMediaSession();
+  if(changed)preloadCovers();
 }
 function curProgress(){
   if(S.demo.on)return S.demo.progress+(S.demo.playing?Date.now()-S.demo.at:0);
@@ -1811,17 +1849,52 @@ function autoQueueTick(){
   else if(!S.pb.playing&&pos>=dur-2000)autoRefillQueue(true);
 }
 const DEV_TYPE={Computer:"Ordinateur",Speaker:"Enceinte",Smartphone:"Téléphone",Tablet:"Tablette",TV:"TV",AVR:"Ampli",STB:"Box TV",AudioDongle:"Clé audio",GameConsole:"Console",CastVideo:"Chromecast",CastAudio:"Chromecast audio",Automobile:"Voiture",Unknown:"Appareil"};
+let _airplayAvail=null;
+function btSectionHTML(){
+  const a=$("#msAnchor");
+  const canPicker=!!(a&&typeof a.webkitShowPlaybackTargetPicker==="function");
+  const canRemote=!!(a&&a.remote&&typeof a.remote.prompt==="function");
+  const avail=_airplayAvail;
+  const btn=(canPicker||canRemote)
+    ? `<button class="btBtn" id="btPicker"><span class="devIco">${icon("devices")}</span><span class="grow">Choisir la sortie audio<span>AirPlay ou enceinte Bluetooth déjà appairée${avail===false?" · aucune sortie détectée pour l'instant":""}</span></span></button>`
+    : `<button class="btBtn" disabled><span class="devIco">${icon("devices")}</span><span class="grow">Choisir la sortie audio<span>Pas disponible dans ce navigateur : utilise le centre de contrôle de l'iPad.</span></span></button>`;
+  return `<div class="btSec"><h4>Sortie audio de l'iPad</h4>
+  <p class="btDiff">Enceinte Bluetooth = le son de cet iPad sort sur l'enceinte. Spotify Connect ci-dessus = la musique joue sur un autre appareil Spotify. Une page web ne peut ni ouvrir les Réglages Bluetooth ni appairer une enceinte à ta place.</p>
+  ${btn}
+  <ol class="btGuide">
+    <li>Allume ta <b>JBL Go 4</b>, puis appuie sur son bouton <b>Bluetooth</b> jusqu'à ce que le voyant clignote.</li>
+    <li>Sur l'iPad : <b>Réglages &gt; Bluetooth</b>, puis touche <b>JBL Go 4</b> dans la liste.</li>
+    <li>Reviens ici : le son du lecteur sortira sur l'enceinte.</li>
+    <li>Ensuite, pour changer de sortie, c'est dans le <b>centre de contrôle</b> de l'iPad, en haut à droite du lecteur audio.</li>
+  </ol></div>`;
+}
+function bindBtSection(){
+  const b=$("#btPicker");if(!b)return;
+  b.onclick=()=>{
+    const a=$("#msAnchor");
+    try{
+      if(a&&typeof a.webkitShowPlaybackTargetPicker==="function"){a.webkitShowPlaybackTargetPicker();return}
+      if(a&&a.remote&&typeof a.remote.prompt==="function"){a.remote.prompt().catch(()=>toast("Sélecteur de sortie non disponible ici. Utilise le centre de contrôle de l'iPad."));return}
+    }catch(e){}
+    toast("Sélecteur de sortie non disponible ici. Utilise le centre de contrôle de l'iPad.");
+  };
+}
+(function watchAirplay(){
+  const a=document.getElementById("msAnchor");
+  if(a&&a.addEventListener)a.addEventListener("webkitplaybacktargetavailabilitychanged",e=>{_airplayAvail=(e.availability==="available")});
+})();
 async function showDevices(){
-  if(S.demo.on||!connected()){toast("Appareils Spotify Connect après connexion.");return}
+  if(S.demo.on||!connected()){openSheet(`<h3>Appareils</h3><p class="sheetSub">Appareils Spotify Connect après connexion.</p>${btSectionHTML()}`);bindBtSection();return}
   openSheet('<h3>Appareils</h3><div class="spin"></div>');
   try{
     const d=await api("/me/player/devices"),devs=(d&&d.devices)||[];
-    openSheet(`<h3>Appareils</h3><p class="sheetSub">Choisis où la musique joue.</p>${devs.length?devs.map(x=>`<button class="item ${x.is_active?"on":""}" data-dev="${esc(x.id)}"><span class="devIco">${icon("devices")}</span><span class="grow"><b>${esc(x.name)}</b><span>${esc(DEV_TYPE[x.type]||x.type||"Appareil")}${x.id===S.deviceId?" · cette page":""}${x.is_active?" · en lecture ici":""}</span></span>${x.is_active?`<span class="devCheck">${icon("check")}</span>`:""}</button>`).join(""):'<p class="empty">Aucun appareil. Ouvre Spotify sur ton téléphone ou ton PC.</p>'}`);
+    openSheet(`<h3>Appareils</h3><p class="sheetSub">Choisis où la musique joue.</p>${devs.length?devs.map(x=>`<button class="item ${x.is_active?"on":""}" data-dev="${esc(x.id)}"><span class="devIco">${icon("devices")}</span><span class="grow"><b>${esc(x.name)}</b><span>${esc(DEV_TYPE[x.type]||x.type||"Appareil")}${x.id===S.deviceId?" · cette page":""}${x.is_active?" · en lecture ici":""}</span></span>${x.is_active?`<span class="devCheck">${icon("check")}</span>`:""}</button>`).join(""):'<p class="empty">Aucun appareil. Ouvre Spotify sur ton téléphone ou ton PC.</p>'}${btSectionHTML()}`);
+    bindBtSection();
     $("#sheet").querySelectorAll("[data-dev]").forEach(b=>b.onclick=async()=>{
       try{await api("/me/player",{method:"PUT",body:JSON.stringify({device_ids:[b.dataset.dev],play:S.pb.playing})});closeSheet();toast("Lecture transférée");setTimeout(pollPlayback,800)}
       catch(e){toast(e.message)}
     });
-  }catch(e){openSheet(`<h3>Appareils</h3><p class="empty">${esc(e.message)}</p>`)}
+  }catch(e){openSheet(`<h3>Appareils</h3><p class="empty">${esc(e.message)}</p>${btSectionHTML()}`);bindBtSection()}
 }
 function qRowHTML(t,i,cur){
   return `<div class="qRow ${cur?"cur":""}" data-qrow="${i}">
@@ -1898,47 +1971,47 @@ $("#vol").addEventListener("change",e=>setVolume(+e.target.value));
 let touchY=null;
 $("#now").addEventListener("touchstart",e=>{touchY=e.touches[0].clientY},{passive:true});
 $("#now").addEventListener("touchend",e=>{if(touchY!==null&&e.changedTouches[0].clientY-touchY>90)$("#now").classList.remove("open");touchY=null},{passive:true});
-/* Glisser la pochette : gauche = suivant, droite = précédent,
-   suivi du doigt, retour élastique si geste trop court. */
+/* Glisser la scène pleine page : gauche = suivant, droite = précédent,
+   toute la page suit le doigt, retour élastique si geste trop court. */
 (function(){
-  const art=$("#nowArt");let g=null;
-  art.addEventListener("pointerdown",e=>{
+  const scene=$("#nowScene"),art=$("#nowArt");let g=null;
+  scene.addEventListener("pointerdown",e=>{
+    if(e.target.closest("button,input"))return;
     g={x0:e.clientX,y0:e.clientY,dx:0,t0:Date.now(),id:e.pointerId,lock:false};
-    art.style.transition="none";
-    try{art.setPointerCapture(e.pointerId)}catch(err){}
+    scene.style.transition="none";
+    try{scene.setPointerCapture(e.pointerId)}catch(err){}
   });
-  art.addEventListener("pointermove",e=>{
+  scene.addEventListener("pointermove",e=>{
     if(!g||e.pointerId!==g.id)return;
     const dx=e.clientX-g.x0,dy=e.clientY-g.y0;
     if(!g.lock){
-      if(Math.abs(dy)>16&&Math.abs(dy)>Math.abs(dx)){g=null;art.style.transform="";return}
+      if(Math.abs(dy)>16&&Math.abs(dy)>Math.abs(dx)){g=null;scene.style.transform="";return}
       if(Math.abs(dx)>10)g.lock=true;else return;
     }
     g.dx=dx;
-    art.style.transform=`translateX(${dx}px) scale(${1-Math.min(.08,Math.abs(dx)/2600)})`;
-    art.style.opacity=String(1-Math.min(.35,Math.abs(dx)/900));
+    scene.style.transform=`translateX(${dx}px)`;
   });
   const end=e=>{
     if(!g||e.pointerId!==g.id)return;
     const dx=g.dx,dt=Math.max(1,Date.now()-g.t0),vel=Math.abs(dx)/dt;g=null;
     const go=Math.abs(dx)>=70||(Math.abs(dx)>=34&&vel>.55);
-    art.style.transition="transform .34s cubic-bezier(.32,.72,.24,1),opacity .34s";
     if(go){
       window._suppressClickUntil=Date.now()+400;
-      const dir=dx<0?1:-1;_slideDir=dir;
-      const w=art.offsetWidth||300;
-      art.style.transform=`translateX(${-dir*w*.85}px) scale(.94)`;art.style.opacity=".2";
-      _artAnim=true;
-      setTimeout(()=>{_artAnim=false;art.style.transform="";art.style.opacity=""},380);
+      const dir=dx<0?1:-1;_slideDir=dir;_sceneOut=dir;
+      scene.style.transition="transform .34s cubic-bezier(.32,.72,.24,1)";
+      scene.style.transform=`translateX(${-dir*100}%)`;
       ctl(dir>0?"next":"prev");
+      /* Si aucun nouveau titre n'arrive, la scène revient en place. */
+      setTimeout(()=>{if(_sceneOut===dir&&!_artAnim){_sceneOut=0;scene.style.transition="transform .4s cubic-bezier(.32,.72,.24,1)";scene.style.transform="translateX(0)";setTimeout(()=>{scene.style.transition="";scene.style.transform=""},420)}},950);
     }else{
-      art.style.transform="";art.style.opacity="";
+      scene.style.transition="transform .42s cubic-bezier(.22,1.2,.36,1)";
+      scene.style.transform="translateX(0)";
+      setTimeout(()=>{scene.style.transition="";scene.style.transform=""},440);
     }
   };
-  art.addEventListener("pointerup",end);
-  art.addEventListener("pointercancel",end);
+  scene.addEventListener("pointerup",end);
+  scene.addEventListener("pointercancel",end);
 })();
-
 /* ---------- Gestes tactiles ---------- */
 window._suppressClickUntil=0;
 document.addEventListener("click",e=>{
