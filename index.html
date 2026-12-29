@@ -637,7 +637,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v38";
+const APP_VERSION="v39";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -3242,7 +3242,7 @@ function qrSvg(text){
   let fmt=(0<<3)|MASK,remFmt=fmt;
   for(let i=0;i<10;i++)remFmt=(remFmt<<1)^(((remFmt>>9)&1)?0x537:0);
   fmt=((fmt<<10)|(remFmt&0x3ff))^0x5412;
-  const fbit=i=>((fmt>>i)&1)===1;
+  const fbit=i=>((fmt>>(14-i))&1)===1; /* bit de poids fort en premier, sinon aucun scanner ne lit le masque */
   for(let i=0;i<15;i++){
     if(i<6)mod[8][i]=fbit(i);else if(i<8)mod[8][i+1]=fbit(i);else mod[8][size-15+i]=fbit(i);
     if(i<8)mod[size-1-i][8]=fbit(i);else if(i<9)mod[15-i][8]=fbit(i);else mod[14-i][8]=fbit(i);
@@ -3251,7 +3251,7 @@ function qrSvg(text){
   const quiet=4,total=size+quiet*2;let path="";
   for(let y=0;y<size;y++)for(let x=0;x<size;x++)
     if(mod[y][x])path+=`M${x+quiet} ${y+quiet}h1v1h-1z`;
-  return {svg:`<svg viewBox="0 0 ${total} ${total}" role="img" aria-label="QR code de la session" xmlns="http://www.w3.org/2000/svg"><rect width="${total}" height="${total}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`,
+  return {svg:`<svg viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" role="img" aria-label="QR code de la session" xmlns="http://www.w3.org/2000/svg"><rect width="${total}" height="${total}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`,
     modules:mod,version:ver,url:text};
 }
 function collabJoinUrl(code){
