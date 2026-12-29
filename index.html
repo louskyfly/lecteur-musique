@@ -316,14 +316,14 @@ nav button i svg.ic{width:25px;height:25px}
 #partyQueueList,#partyResults{flex:1;min-height:0;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 @media(max-width:640px){#partyPanels{left:8px;right:8px;top:calc(66px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom))}#partyLeft{padding:14px 10px}#partyRight{padding:4px 12px 10px}#partyDivider{flex-basis:22px}.pQ b{font-size:15px}.pQ img,.pQ .ph{width:40px;height:40px}.partyCtl{gap:12px}.partyCtl svg.ic{width:30px;height:30px}.partyCtl .big svg.ic{width:54px;height:54px}}
 @media(prefers-reduced-motion:reduce){#partyBg{animation:none}}
-/* Barres lumineuses soirée, inspiration JBL Go 5 : fines barres verticales
-   de segments de chaque côté de la pochette, halo doux. */
-.partyArtWrap{display:flex;align-items:stretch;justify-content:center;gap:16px}
-#partyArt{flex:none;width:min(76%,42vh,340px)}
-.lightBar{flex:none;width:13px;align-self:stretch;min-height:120px;display:flex;flex-direction:column-reverse;gap:3px;padding:7px 3px;border-radius:999px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.28);box-shadow:0 0 18px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.25);filter:drop-shadow(0 0 12px var(--plGlow,rgba(168,85,247,.55)))}
-.lightBar i{flex:1;min-height:2px;border-radius:3px;background-color:#a855f7;background-image:linear-gradient(90deg,rgba(255,255,255,.9),rgba(255,255,255,.15) 55%,rgba(0,0,0,.18));box-shadow:0 0 0 1px rgba(255,255,255,.32),0 0 10px var(--plGlow,rgba(168,85,247,.55));opacity:.14;will-change:opacity}
-#party.lightsOff .lightBar,#now.lightsOff .lightBar{display:none}
-#party.lightsOff #partyArt{width:min(100%,42vh,340px)}
+/* Lumières en fil continu sur les bords gauche et droit de l'écran,
+   grandes, pas collées à la pochette. Canvas, halo doux. */
+.partyArtWrap{display:flex;align-items:center;justify-content:center}
+#partyArt{flex:none;width:min(100%,42vh,340px)}
+.edgeLights{position:absolute;top:0;bottom:0;width:110px;z-index:4;pointer-events:none}
+.edgeLights.left{left:0}
+.edgeLights.right{right:0}
+#party.lightsOff .edgeLights,#now.lightsOff .edgeLights{display:none}
 #partyLightsBtn,#nowLightsBtn{margin:10px auto 0;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:rgba(28,28,34,.55);border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:14px}
 #partyLightsBtn .dot,#nowLightsBtn .dot{width:10px;height:10px;border-radius:50%;background:var(--plDot,#a855f7);box-shadow:0 0 8px var(--plDot,#a855f7)}
 .plPanel{display:none;margin:10px auto 0;max-width:380px;padding:14px 16px;border-radius:20px;background:rgba(20,20,27,.72);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.16);text-align:left}
@@ -339,30 +339,15 @@ nav button i svg.ic{width:25px;height:25px}
 .plColorLabel{font-size:13px;color:rgba(255,255,255,.72);margin:6px 0 0}
 .plIntensity{flex:1;accent-color:#fff}
 .plNote{font-size:12.5px;line-height:1.45;color:rgba(255,255,255,.6);margin:10px 0 0}
-/* Styles de barres lumineuses, mode normal et soirée */
-#nowArtWrap{gap:14px}
-#now:not(.lightsOff) #nowArt{max-width:calc(100% - 64px)}
+/* Sélecteur de style des lumières, mode normal et soirée */
 #nowLightsBtn{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;z-index:6;margin:0}
 #nowLightsPanel{position:absolute;left:14px;top:calc(64px + env(safe-area-inset-top));z-index:7;width:min(380px,calc(100% - 28px));max-height:72vh;overflow:auto;margin:0}
 .plStyles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:4px 0 2px}
 .plStyle{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:13.5px;text-align:left}
 .plStyle.sel{border-color:#fff;background:rgba(255,255,255,.18)}
-.plPrev{display:flex;align-items:flex-end;gap:2px;height:22px;flex:none}
-.plPrev i{display:block;width:3px;border-radius:2px;background:var(--plDot,#a855f7)}
-[data-pl-style="vague"] .lightBar{width:7px;gap:2px}
-[data-pl-style="vague"] .lightBar i{border-radius:99px}
-[data-pl-style="epais"] .lightBar{width:20px;gap:5px}
-[data-pl-style="epais"] .lightBar i{border-radius:6px}
-[data-pl-style="pluie"] .lightBar{width:9px;gap:4px}
-[data-pl-style="pluie"] .lightBar i{border-radius:99px}
-[data-pl-style="halo"] .lightBar{width:12px;gap:1px;filter:drop-shadow(0 0 18px var(--plGlow,rgba(168,85,247,.7))) blur(.4px)}
-[data-pl-style="halo"] .lightBar i{border-radius:99px}
-[data-pl-style="spectre"] .lightBar{width:13px;gap:2px}
-[data-pl-style="neon"] .lightBar{width:10px;gap:0}
-[data-pl-style="neon"] .lightBar i{border-radius:0}
-@media(max-width:640px){[data-pl-style="epais"] .lightBar{width:15px}[data-pl-style="vague"] .lightBar{width:6px}}
-
-@media(max-width:640px){.partyArtWrap{gap:10px}.lightBar{width:10px;gap:2px}}
+.plPrev{flex:none;display:flex}
+.plPrev svg{width:24px;height:24px;fill:none;stroke:var(--plDot,#a855f7);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--plGlow,rgba(168,85,247,.7)))}
+@media(max-width:640px){.edgeLights{width:72px}}
 #btnParty{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:5;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(28,28,34,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.2);color:#fff}
 #btnParty svg.ic{width:21px;height:21px}
 
@@ -435,14 +420,16 @@ nav button i svg.ic{width:25px;height:25px}
 
 
 <section id="now" aria-label="Lecture en cours">
+  <canvas class="edgeLights left" id="nowLightL" aria-hidden="true"></canvas>
+  <canvas class="edgeLights right" id="nowLightR" aria-hidden="true"></canvas>
   <button id="btnParty" aria-label="Mode soirée" title="Mode soirée"><svg class="ic"><use href="#i-party"/></svg></button>
-  <button id="nowLightsBtn" aria-expanded="false"><span class="dot"></span>Barres</button>
-  <div id="nowLightsPanel" class="plPanel" aria-label="Réglages des barres lumineuses"></div>
+  <button id="nowLightsBtn" aria-expanded="false"><span class="dot"></span>Lumières</button>
+  <div id="nowLightsPanel" class="plPanel" aria-label="Réglages des lumières"></div>
   <div id="nowScene">
     <div id="nowBg"></div>
     <div id="nowSceneIn">
       <div class="grab"></div>
-      <div id="nowArtWrap"><div class="lightBar" id="nowLightL" aria-hidden="true"></div><img id="nowArt" alt="Pochette"><div class="lightBar" id="nowLightR" aria-hidden="true"></div></div>
+      <div id="nowArtWrap"><img id="nowArt" alt="Pochette"></div>
       <div id="nowTitle">—</div>
       <p id="nowArtist">—</p>
     </div>
@@ -470,17 +457,15 @@ nav button i svg.ic{width:25px;height:25px}
 
 <section id="party" aria-label="Mode soirée">
   <div id="partyBg"></div><div id="partyShade"></div>
+  <canvas class="edgeLights left" id="partyLightL" aria-hidden="true"></canvas>
+  <canvas class="edgeLights right" id="partyLightR" aria-hidden="true"></canvas>
   <div id="partyTop">
     <button class="partyBtn" id="partyReset">Réinitialiser la disposition</button>
     <button class="partyBtn" id="partyClose"><svg class="ic"><use href="#i-x"/></svg> Quitter</button>
   </div>
   <div id="partyPanels">
   <section class="pPanel" id="partyLeft" aria-label="Lecture">
-    <div class="partyArtWrap">
-      <div class="lightBar" id="partyLightL" aria-hidden="true"></div>
-      <img id="partyArt" alt="Pochette">
-      <div class="lightBar" id="partyLightR" aria-hidden="true"></div>
-    </div>
+    <div class="partyArtWrap"><img id="partyArt" alt="Pochette"></div>
     <div id="partyTitle">—</div>
     <p id="partyArtist">—</p>
     <div id="partyBar"><i></i></div>
@@ -489,8 +474,8 @@ nav button i svg.ic{width:25px;height:25px}
       <button class="big" id="partyPlay" aria-label="Lecture ou pause"><svg class="ic"><use href="#i-play"/></svg></button>
       <button id="partyNext" aria-label="Suivant"><svg class="ic"><use href="#i-next"/></svg></button>
     </div>
-    <button id="partyLightsBtn" aria-expanded="false"><span class="dot"></span>Barres lumineuses</button>
-    <div id="partyLightsPanel" class="plPanel" aria-label="Réglages des barres lumineuses"></div>
+    <button id="partyLightsBtn" aria-expanded="false"><span class="dot"></span>Lumières</button>
+    <div id="partyLightsPanel" class="plPanel" aria-label="Réglages des lumières"></div>
   </section>
   <div id="partyDivider" role="separator" aria-label="Glisser pour déplacer les volets"><i></i></div>
   <section class="pPanel" id="partyRight" aria-label="File et recherche">
@@ -512,7 +497,7 @@ nav button i svg.ic{width:25px;height:25px}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v29";
+const APP_VERSION="v30";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -2340,12 +2325,11 @@ function partyPlace(){
   const split=Math.min(.68,Math.max(.3,store.get("partySplit",partySplitDefault())));
   $("#partyPanels").style.setProperty("--split",(split*100)+"%");
 }
-/* ---------- Barres lumineuses soirée (inspiration JBL Go 5) ----------
-   Fines barres verticales de segments de chaque côté de la pochette.
-   Vérité technique : le flux Spotify SDK ne donne pas l'audio à analyser
-   dans la page, donc pulsation simulée calée sur l'état de lecture.
-   Pause = les barres se calment, reprise = elles repartent. */
-const PL_SEGMENTS=24;
+/* ---------- Lumières en fil sur les bords de l'écran ----------
+   Fil lumineux continu, grandes lumières sur les bords gauche et droit,
+   pas de segments. Vérité technique : le flux Spotify SDK ne donne pas
+   l'audio à analyser dans la page, donc pulsation simulée calée sur
+   l'état de lecture. Pause = les fils se calment, reprise = ils repartent. */
 const PL_COLORS=[
   {id:"cover",label:"Couleurs de la pochette",css:"conic-gradient(#f43f5e,#f59e0b,#22c55e,#06b6d4,#8b5cf6,#f43f5e)"},
   {id:"rainbow",label:"Arc-en-ciel",css:"linear-gradient(180deg,#f43f5e,#f59e0b,#eab308,#22c55e,#06b6d4,#8b5cf6)"},
@@ -2359,16 +2343,16 @@ const PL_COLORS=[
   {id:"blanc",label:"Blanc",h:null,css:"#f8fafc"}
 ];
 const PL_STYLES=[
-  {id:"jbl",label:"JBL segments",prev:[6,12,18,22,14]},
-  {id:"vague",label:"Vague fine",prev:[8,16,22,16,8]},
-  {id:"epais",label:"Segments épais",prev:[10,18,22,12]},
-  {id:"pluie",label:"Pluie de lumière",prev:[22,8,16,6,20]},
-  {id:"halo",label:"Halo respirant",prev:[14,18,20,18,14]},
-  {id:"spectre",label:"Spectre symétrique",prev:[6,14,22,14,6]},
-  {id:"neon",label:"Néon continu",prev:[22,22,22,22]}
+  {id:"vague",label:"Vague fine",prev:'<path d="M12 2 C6 7 18 11 12 16 C8 19 14 20 12 22"/>'},
+  {id:"epais",label:"Fil épais",prev:'<path d="M12 2 C10 8 14 14 12 22" stroke-width="5"/>'},
+  {id:"double",label:"Vague double",prev:'<path d="M9 2 C4 7 14 11 9 16 C6 19 11 20 9 22"/><path d="M15 2 C20 7 10 11 15 16 C18 19 13 20 15 22"/>'},
+  {id:"pluie",label:"Pluie de lumière",prev:'<path d="M6 2 V13"/><path d="M12 7 V22"/><path d="M18 2 V10"/>'},
+  {id:"halo",label:"Halo de bord",prev:'<path d="M5 2 V22" stroke-width="7" opacity=".45"/><path d="M5 2 V22"/>'},
+  {id:"spectre",label:"Spectre en fil",prev:'<path d="M12 2 L6 6 L18 10 L6 14 L18 18 L12 22"/>'},
+  {id:"neon",label:"Néon voyageur",prev:'<path d="M12 2 V22" opacity=".4"/><circle cx="12" cy="9" r="2.6" fill="var(--plDot,#a855f7)" stroke="none"/>'}
 ];
-const plState=Object.assign({on:true,onNormal:true,style:"jbl",color:"cover",intensity:.8},store.get("partyLights",{}));
-if(!PL_STYLES.some(x=>x.id===plState.style))plState.style="jbl";
+const plState=Object.assign({on:true,onNormal:true,style:"vague",color:"cover",intensity:.8},store.get("partyLights",{}));
+if(!PL_STYLES.some(x=>x.id===plState.style))plState.style="vague";
 let _plEnergy=0,_plRaf=0,_plCoverHue=272,_plCoverFor=null;
 function plSave(){store.set("partyLights",plState)}
 /* Niveau simulé 0..1 : battement ~122 BPM + ondulations, jamais présenté
@@ -2387,12 +2371,6 @@ function plHue(){
 function plPaintSegments(){
   const c=PL_COLORS.find(x=>x.id===plState.color)||PL_COLORS[0];
   const hue=plHue();
-  document.querySelectorAll(".lightBar i").forEach((el,i)=>{
-    const k=i%PL_SEGMENTS, f=k/(PL_SEGMENTS-1);
-    if(c.id==="rainbow")el.style.backgroundColor=`hsl(${Math.round(f*300)},95%,66%)`;
-    else if(hue===null)el.style.backgroundColor=`hsl(0,0%,${78+Math.round(f*20)}%)`;
-    else el.style.backgroundColor=`hsl(${Math.round((hue+f*36)%360)},94%,${60+Math.round(f*18)}%)`;
-  });
   const dot=c.id==="rainbow"?"#f59e0b":hue===null?"#f8fafc":`hsl(${Math.round(hue)},92%,62%)`;
   ["#party","#now"].forEach(sel=>{$(sel).style.setProperty("--plDot",dot);
     $(sel).style.setProperty("--plGlow",hue===null?"rgba(248,250,252,.5)":`hsla(${Math.round(hue)},92%,62%,.55)`);});
@@ -2408,7 +2386,6 @@ function plApplySettings(){
   document.querySelectorAll(".plToggleNormal").forEach(tg=>{tg.classList.toggle("on",plState.onNormal);tg.setAttribute("aria-checked",String(plState.onNormal))});
   document.querySelectorAll(".plIntensity").forEach(el=>el.value=Math.round(plState.intensity*100));
   document.querySelectorAll(".plStyle").forEach(b=>b.classList.toggle("sel",b.dataset.plStyle===plState.style));
-  document.querySelectorAll(".lightBar").forEach(b=>b.style.opacity=String(.35+.65*plState.intensity));
   plPaintSegments();plSave();
   if(plVisible())plStartLoop();else plStopLoop();
 }
@@ -2437,48 +2414,139 @@ function plCoverColor(url,trackId){
   };
   img.src=url;
 }
-function plSegOpacity(style,i,n,level,t,side,playing){
-  const f=(i+1)/n;
-  if(!playing)return style==="halo"?.32+.18*Math.sin(t*1.4+side):.08+.1*level;
-  switch(style){
-    case "vague":{const c=.5+.42*Math.sin(t*2.6+side*2.4);const d=Math.abs(f-c);return .06+.94*Math.exp(-d*d*22)*(.45+.55*level)}
-    case "epais":{const pair=Math.floor(i/2),pf=(pair+1)/Math.ceil(n/2);const lit=Math.max(0,Math.min(1,(level-pf)*6+1));return .07+.93*lit}
-    case "pluie":{const head=1-((t*.55+side*.37)%1);const d=head-f;const drop=d>-.04&&d<.3?Math.exp(-Math.max(0,d)*9):0;return .05+.95*drop*(.4+.6*level)}
-    case "halo":return Math.min(1,.3+.55*level+.18*Math.sin(t*2.2+f*3+side*1.7))
-    case "spectre":{const c=Math.abs(f-.5)*2;const lit=Math.max(0,Math.min(1,(level-c)*5+1));return .07+.93*lit*lit}
-    case "neon":{const lit=Math.max(0,Math.min(1,(level-f)*9+1));const tip=Math.exp(-Math.pow(f-level,2)*160);return Math.min(1,.1+.75*lit+.45*tip)}
-    default:{const lit=Math.max(0,Math.min(1,(level-f)*7+1));return .07+.93*lit*lit}
+function plColorAt(f,alpha,hueShift){
+  const c=PL_COLORS.find(x=>x.id===plState.color)||PL_COLORS[0];
+  const hue=plHue();
+  if(c.id==="rainbow")return `hsla(${Math.round((f*300+(hueShift||0))%360)},95%,66%,${alpha})`;
+  if(hue===null)return `hsla(0,0%,${86+Math.round(f*10)}%,${alpha})`;
+  return `hsla(${Math.round((hue+f*36+(hueShift||0))%360)},94%,${62+Math.round(f*14)}%,${alpha})`;
+}
+/* Un fil vertical continu : points x(f) du haut vers le bas, halo par
+   ombre portée + cœur blanc fin par-dessus. */
+function plStrokeThread(ctx,w,h,xAt,width,alpha,hueShift){
+  const grad=ctx.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0,plColorAt(0,alpha,hueShift));
+  grad.addColorStop(.5,plColorAt(.5,alpha,hueShift));
+  grad.addColorStop(1,plColorAt(1,alpha,hueShift));
+  ctx.beginPath();
+  const N=90;
+  for(let i=0;i<=N;i++){const f=i/N,x=xAt(f),y=f*h;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+  ctx.strokeStyle=grad;ctx.lineWidth=width;ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.shadowColor=plColorAt(.5,.85,hueShift);ctx.shadowBlur=Math.max(10,width*2.4);
+  ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle=`rgba(255,255,255,${Math.min(.85,alpha)})`;
+  ctx.lineWidth=Math.max(1,width*.32);
+  ctx.stroke();
+}
+let _plTime=0,_plLast=0;
+function plDraw(canvas,side,t,playing,level){
+  const rect=canvas.getBoundingClientRect();
+  if(rect.width<10||rect.height<10)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const W=Math.round(rect.width*dpr),H=Math.round(rect.height*dpr);
+  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+  const ctx=canvas.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const w=rect.width,h=rect.height;
+  ctx.clearRect(0,0,w,h);
+  ctx.globalCompositeOperation="lighter";
+  const dir=side?-1:1;
+  const baseX=side?w-30:30;
+  const inten=.35+.65*plState.intensity;
+  const amp=(7+30*level)*inten;
+  const alpha=(.3+.7*Math.min(1,level+.25))*inten;
+  const style=plState.style;
+  if(style==="halo"){
+    // Grand halo doux qui respire depuis le bord, fil central à peine là.
+    const breathe=.55+.45*Math.sin(t*1.6+side*2.1)*(playing?1:.35);
+    const g=ctx.createLinearGradient(side?w:0,0,side?w-110:110,0);
+    g.addColorStop(0,plColorAt(.5,.5*breathe*inten));
+    g.addColorStop(1,plColorAt(.5,0));
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    plStrokeThread(ctx,w,h,f=>baseX+dir*Math.sin(f*5-t*1.8+side*2)*amp*.35,20+14*level,.28*breathe*inten);
+  }else if(style==="epais"){
+    // Fil épais qui respire, ondulation lente.
+    const width=(13+15*level*(0.7+0.3*Math.sin(t*2.4+side)))*inten;
+    plStrokeThread(ctx,w,h,f=>baseX+dir*Math.sin(f*4.2-t*2+side*2.2)*amp*.45,width,.62*alpha);
+  }else if(style==="double"){
+    // Deux fils fins entrelacés, phases opposées.
+    plStrokeThread(ctx,w,h,f=>baseX+dir*Math.sin(f*7-t*3.4+side*2)*amp*Math.sin(Math.PI*f),2.8,alpha);
+    plStrokeThread(ctx,w,h,f=>baseX+dir*Math.sin(f*7-t*3.4+side*2+Math.PI)*amp*Math.sin(Math.PI*f),2.8,alpha*.9,60);
+  }else if(style==="pluie"){
+    // Traits continus qui tombent le long du bord, tête lumineuse.
+    for(let i=0;i<14;i++){
+      const seed=Math.sin(i*127.1+side*311.7)*43758.5453;
+      const rnd=seed-Math.floor(seed);
+      const x=(side?w-12-rnd*62:12+rnd*62);
+      const speed=(playing?.16+.22*rnd:.03);
+      const head=((t*speed+rnd*7)%1.25)-.12;
+      const len=.14+.2*rnd;
+      const y0=(head-len)*h,y1=head*h;
+      const g=ctx.createLinearGradient(0,y0,0,y1);
+      g.addColorStop(0,plColorAt(Math.max(0,head-len),0));
+      g.addColorStop(1,plColorAt(Math.min(1,Math.max(0,head)),alpha));
+      ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);
+      ctx.strokeStyle=g;ctx.lineWidth=2.4;ctx.lineCap="round";
+      ctx.shadowColor=plColorAt(.5,.8);ctx.shadowBlur=12;ctx.stroke();ctx.shadowBlur=0;
+    }
+    plStrokeThread(ctx,w,h,()=>baseX,1.6,alpha*.3);
+  }else if(style==="spectre"){
+    // Fil déplacé par des bosses façon spectre, vers le centre.
+    plStrokeThread(ctx,w,h,f=>{
+      const bump=Math.pow(.5+.5*Math.sin(f*24+t*7+side*3),2)*Math.sin(Math.PI*f);
+      return baseX+dir*bump*amp*1.15;
+    },3.4,alpha);
+  }else if(style==="neon"){
+    // Fil discret + impulsion lumineuse qui voyage le long du bord.
+    const xAt=f=>baseX+dir*Math.sin(f*5-t*2.2+side*2)*amp*.4*Math.sin(Math.PI*f);
+    plStrokeThread(ctx,w,h,xAt,3,alpha*.32);
+    const head=(t*(playing?.2:.05)+side*.5)%1;
+    ctx.beginPath();
+    const N=90;let started=false;
+    for(let i=0;i<=N;i++){
+      const f=i/N,d=Math.abs(f-head);
+      if(d>.14){started=false;continue}
+      const x=xAt(f),y=f*h;
+      started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true;
+    }
+    ctx.strokeStyle=plColorAt(head,alpha);ctx.lineWidth=6;ctx.lineCap="round";
+    ctx.shadowColor=plColorAt(head,.95);ctx.shadowBlur=26;ctx.stroke();ctx.shadowBlur=0;
+    ctx.beginPath();ctx.arc(xAt(head),head*h,5.5,0,Math.PI*2);
+    ctx.fillStyle="rgba(255,255,255,.95)";ctx.shadowColor=plColorAt(head,1);ctx.shadowBlur=30;ctx.fill();ctx.shadowBlur=0;
+  }else{
+    // Vague fine : un fil fin qui ondule comme une vague.
+    plStrokeThread(ctx,w,h,f=>baseX+dir*Math.sin(f*7.5-t*3.6+side*2)*amp*Math.sin(Math.PI*f),3,alpha);
   }
+  ctx.globalCompositeOperation="source-over";
 }
 function plFrame(now){
   _plRaf=0;
-  if(!plVisible()||document.hidden)return;
+  if(!plVisible()||document.hidden){_plLast=0;return}
   const playing=S.demo.on?S.demo.playing:S.pb.playing;
-  const t=now/1000;
-  const target=playing?1:0;
-  _plEnergy+=(target-_plEnergy)*.045;
+  const dt=_plLast?Math.min(.05,(now-_plLast)/1000):.016;
+  _plLast=now;
+  _plEnergy+=((playing?1:0)-_plEnergy)*.045;
+  _plTime+=dt*(playing?1:.18); // pause : tout ralentit et se calme
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   [["#partyLightL",0],["#partyLightR",1],["#nowLightL",0],["#nowLightR",1]].forEach(([sel,side])=>{
-    const level=reduced?.35:partyLightLevel(t,side,playing,plState.intensity)*(.25+.75*_plEnergy)+.06*(1-_plEnergy);
-    const segs=$(sel).children;
-    for(let i=0;i<segs.length;i++)
-      segs[i].style.opacity=String(Math.max(.16,plSegOpacity(plState.style,i,segs.length,level,t,side,playing)));
+    const canvas=$(sel);
+    if(!canvas||canvas.offsetParent===null&&getComputedStyle(canvas).display==="none")return;
+    const level=reduced?.3:partyLightLevel(_plTime,side,playing,plState.intensity)*(.25+.75*_plEnergy)+.06*(1-_plEnergy);
+    plDraw(canvas,side,reduced?0:_plTime,playing,level);
   });
   _plRaf=requestAnimationFrame(plFrame);
 }
 function plStartLoop(){if(!_plRaf&&plVisible()&&!document.hidden)_plRaf=requestAnimationFrame(plFrame)}
 function plStopLoop(){if(_plRaf)cancelAnimationFrame(_plRaf);_plRaf=0}
 (function plInit(){
-  ["#partyLightL","#partyLightR","#nowLightL","#nowLightR"].forEach(sel=>{
-    $(sel).innerHTML="<i></i>".repeat(PL_SEGMENTS);
-  });
-  const panelHTML=`<h4>Barres lumineuses</h4>
-    <div class="plRow"><span>Mode normal</span><button class="plSwitch plToggleNormal" role="switch" aria-label="Barres en mode normal"><i></i></button></div>
-    <div class="plRow"><span>Mode soirée</span><button class="plSwitch plToggleParty" role="switch" aria-label="Barres en mode soirée"><i></i></button></div>
-    <div class="plStyles">${PL_STYLES.map(st=>`<button class="plStyle" data-pl-style="${st.id}"><span class="plPrev">${st.prev.map(h=>`<i style="height:${h}px"></i>`).join("")}</span>${st.label}</button>`).join("")}</div>
+  const panelHTML=`<h4>Lumières</h4>
+    <div class="plRow"><span>Mode normal</span><button class="plSwitch plToggleNormal" role="switch" aria-label="Lumières en mode normal"><i></i></button></div>
+    <div class="plRow"><span>Mode soirée</span><button class="plSwitch plToggleParty" role="switch" aria-label="Lumières en mode soirée"><i></i></button></div>
+    <div class="plStyles">${PL_STYLES.map(st=>`<button class="plStyle" data-pl-style="${st.id}"><span class="plPrev"><svg viewBox="0 0 24 24" aria-hidden="true">${st.prev}</svg></span>${st.label}</button>`).join("")}</div>
     <div class="plColors">${PL_COLORS.map(c=>`<button class="plColor" data-pl-color="${c.id}" style="background:${c.css}" aria-label="Couleur ${c.label}" title="${c.label}"></button>`).join("")}</div>
     <p class="plColorLabel"></p>
-    <div class="plRow"><span>Intensité</span><input type="range" class="plIntensity" min="10" max="100" step="5" aria-label="Intensité des barres lumineuses"></div>
+    <div class="plRow"><span>Intensité</span><input type="range" class="plIntensity" min="10" max="100" step="5" aria-label="Intensité des lumières"></div>
     <p class="plNote">Pulsation simulée calée sur la lecture : Spotify ne donne pas l'audio à analyser dans la page.</p>`;
   ["#partyLightsPanel","#nowLightsPanel"].forEach(sel=>$(sel).innerHTML=panelHTML);
   document.querySelectorAll(".plColor").forEach(b=>b.onclick=()=>{plState.color=b.dataset.plColor;plApplySettings()});
