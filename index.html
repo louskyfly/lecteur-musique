@@ -633,18 +633,17 @@ html,body{overscroll-behavior-y:none}
 </section>
 <div id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toast"></div>
-<script src="https://sdk.scdn.co/spotify-player.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v39";
+const APP_VERSION="v40";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
 const store={get(k,d){try{const v=localStorage.getItem("lm_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){localStorage.setItem("lm_"+k,JSON.stringify(v))},del(k){localStorage.removeItem("lm_"+k)}};
 const SCOPES="user-read-private user-read-email user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private user-follow-read user-follow-modify user-read-playback-state user-modify-playback-state user-read-currently-playing user-read-recently-played user-top-read ugc-image-upload streaming";
 const S={clientId:store.get("clientId",""),token:store.get("token",null),user:null,playlists:[],albums:[],artists:[],liked:[],view:"home",libTab:"playlists",searchTab:"track",player:null,deviceId:null,sdkReady:false,
-recent:[],topTracks:[],pins:store.get("pins",[]),fade:store.get("fade",{on:true,secs:4}),automix:store.get("automix",{on:true,secs:6}),radio:null,radioPool:[],autoQueue:store.get("autoQueue",true),pauseOnClose:store.get("pauseOnClose",true),userVol:store.get("userVol",.7),seq:{list:[],idx:0,contextUri:null},queueAdds:[],wantPlaying:false,likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
+recent:[],topTracks:[],pins:store.get("pins",[]),fade:store.get("fade",{on:true,secs:4}),automix:store.get("automix",{on:true,secs:6}),radio:null,radioPool:[],autoQueue:store.get("autoQueue",true),collabModeration:store.get("collabModeration",true),collabRate:store.get("collabRate",2),pauseOnClose:store.get("pauseOnClose",true),userVol:store.get("userVol",.7),seq:{list:[],idx:0,contextUri:null},queueAdds:[],wantPlaying:false,likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
 const DEMO=[
 {id:"d1",name:"Golden Hour (démo)",artists:[{name:"Artiste démo"}],duration_ms:214000,uri:"demo:1",grad:"linear-gradient(135deg,#f59e0b,#ef4444)",album:{name:"Démo",images:[]}},
 {id:"d2",name:"Nuit électrique (démo)",artists:[{name:"Artiste démo"}],duration_ms:187000,uri:"demo:2",grad:"linear-gradient(135deg,#334155,#0ea5e9)",album:{name:"Démo",images:[]}},
@@ -706,6 +705,9 @@ async function api(path,opts={},retry=true){
   if(!r.ok){
     const e=new Error((d&&d.error&&d.error.message)||("Erreur Spotify "+r.status));
     e.status=r.status;
+    const ra=Number(r.headers.get("Retry-After"));
+    if(Number.isFinite(ra)&&ra>=0)e.retryAfter=ra;
+    if(d&&d.error&&d.error.reason)e.reason=d.error.reason;
     if(r.status===404)e.message="Aucun appareil Spotify actif. Ouvre Spotify sur un appareil, puis choisis-le dans Appareils.";
     throw e;
   }
@@ -734,6 +736,12 @@ async function loadLikedPage(first){
 }
 /* ---------- Web Playback SDK ---------- */
 window.onSpotifyWebPlaybackSDKReady=()=>{S.sdkReady=true;initPlayer()};
+let _sdkLoading=false;
+function loadSpotifySdk(){
+  if(window.Spotify||_sdkLoading)return;_sdkLoading=true;
+  const sc=document.createElement("script");sc.src="https://sdk.scdn.co/spotify-player.js";
+  sc.onerror=()=>{_sdkLoading=false};document.head.appendChild(sc);
+}
 async function initPlayer(){
   if(!connected()||S.player||!window.Spotify)return;
   S.player=new Spotify.Player({name:"Lecteur Musique (Lou)",getOAuthToken:async cb=>cb(await freshToken()),volume:S.userVol});
@@ -1722,7 +1730,14 @@ function viewSettings(){
     ${[4,6,8].map(n=>`<button class="chip ${S.automix.secs===n?"on":""}" data-automixsecs="${n}">${n} s</button>`).join("")}
   </div>
   <h2>Playlist collaborative</h2>
-  <div class="card banner">En soirée, tes potes scannent un QR code et ajoutent des titres depuis leur téléphone, <b>sans compte Spotify</b> et sans accès à ton compte. Toi seul peux retirer un titre, bloquer un invité ou arrêter la session. Gratuit, rien à installer.</div>
+  <div class="card banner">En soirée, tes potes scannent un QR code et ajoutent des titres depuis leur téléphone, <b>sans compte Spotify</b> et sans accès à ton compte. Pensé pour une quarantaine de personnes en même temps : par défaut tu filtres chaque titre avec Accepter / Refuser avant la file, chaque invité est limité à 2 titres proposés par minute, et chacun est prévenu de ta décision. Toi seul peux retirer un titre, bloquer un invité ou arrêter la session. Gratuit, rien à installer. Limite honnête : ça passe par des relais publics gratuits, sans garantie de service ; si le wifi coupe, les téléphones réessaient tout seuls quelques minutes, mais cette page doit rester ouverte.</div>
+  <div class="chips" id="collabModChips">
+    <button class="chip ${S.collabModeration?"on":""}" data-collabmod="on">Je filtre avant la file</button>
+    <button class="chip ${!S.collabModeration?"on":""}" data-collabmod="off">Ajout direct sans filtre</button>
+  </div>
+  <p class="sub">Titres proposés par minute et par invité (2 par défaut) :</p>
+  <div class="chips" id="collabRateChips">${[1,2,3,5].map(n=>
+    `<button class="chip ${S.collabRate===n?"on":""}" data-collabrate="${n}">${n} / min</button>`).join("")}</div>
   <div class="actions"><button class="btn green" id="settingsCollab">${icon("plus")} Ouvrir la playlist collaborative</button></div>
   <h2>Fondu entre les titres</h2>
   <div class="card banner">Baisse douce du volume en fin de titre, remontée au début du suivant. Spotify ne donne qu'un seul flux dans une page, donc pas de vrai fondu croisé des deux titres à la fois. Le fondu marche quand la musique joue <b>dans cette page</b> ; sur un appareil Connect, il est désactivé pour ne pas toucher au volume de l'autre appareil.</div>
@@ -1749,6 +1764,13 @@ function viewSettings(){
   $("#demoBtn").onclick=()=>{S.demo.on?stopDemo():startDemo()};
   $("#settingsParty").onclick=partyOpen;
   $("#settingsCollab").onclick=showCollab;
+  $("#collabModChips").querySelectorAll("[data-collabmod]").forEach(b=>b.onclick=()=>{
+    S.collabModeration=b.dataset.collabmod==="on";store.set("collabModeration",S.collabModeration);
+    viewSettings();toast(S.collabModeration?"Filtre activé : tu valides chaque titre invité."
+      :"Ajout direct sans filtre.")});
+  $("#collabRateChips").querySelectorAll("[data-collabrate]").forEach(b=>b.onclick=()=>{
+    S.collabRate=+b.dataset.collabrate;store.set("collabRate",S.collabRate);
+    viewSettings();toast("Limite : "+S.collabRate+" titre(s) par minute et par invité.")});
   $("#automixChips").querySelectorAll("[data-automix]").forEach(b=>b.onclick=()=>{
     S.automix.on=b.dataset.automix==="on";store.set("automix",S.automix);
     if(!S.automix.on)cancelFade();viewSettings();
@@ -1783,7 +1805,10 @@ async function targetDevice(){
   throw new Error("Aucun appareil Spotify trouvé. Premium requis pour lire ici, sinon ouvre Spotify sur un appareil.");
 }
 async function playOnDevice(dev,tracks,idx,contextUri){
-  const body=contextUri?{context_uri:contextUri,offset:{position:idx||0}}:{uris:(tracks||[]).map(t=>t.uri),offset:{position:idx||0}};
+  const list=tracks||[],at=idx||0;
+  const start=Math.max(0,Math.min(at-5,Math.max(0,list.length-90)));
+  const body=contextUri?{context_uri:contextUri,offset:{position:at}}
+    :{uris:list.slice(start,start+90).map(t=>t.uri),offset:{position:at-start}};
   await api("/me/player/play?device_id="+dev,{method:"PUT",body:JSON.stringify(body)});
 }
 async function playList(tracks,idx,contextUri,opts={}){
@@ -2035,7 +2060,7 @@ async function applyQueueOrder(){
   /* Purement local : aucun appel de lecture, le titre en cours n'est
      jamais touché, donc aucune coupure. dirty = le lecteur lancera
      lui-même le bon titre à la fin / au bouton Suivant. */
-  S.seq.list=S.seq.list.slice(0,S.seq.idx+1).concat(seqUpcoming().slice(0,90));
+  S.seq.list=S.seq.list.slice(0,S.seq.idx+1).concat(seqUpcoming().slice(0,300));
   S.seq.dirty=true;
   if(S.pb.shuffle){S.pb.shuffle=false;renderPlayback();
     api("/me/player/shuffle?state=false",{method:"PUT"}).catch(()=>{})}
@@ -2286,7 +2311,7 @@ function qRowHTML(t,i,cur){
   return `<div class="qRow ${cur?"cur":""}" data-qrow="${i}">
     ${cur?`<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>`:""}
     ${artHTML(t,100)}
-    <button class="grow" data-qplay="${i}" aria-label="Lire ${esc(t.name)}"><b>${esc(t.name)}</b><span>${esc(artistOf(t))}</span>${t._radio?'<span class="autoBadge">Radio</span>':t._auto?'<span class="autoBadge">Ajouté auto</span>':""}</button>
+    <button class="grow" data-qplay="${i}" aria-label="Lire ${esc(t.name)}"><b>${esc(t.name)}</b><span>${esc(artistOf(t))}</span>${t._guestName?`<span class="autoBadge">Invité · ${esc(t._guestName)}</span>`:t._radio?'<span class="autoBadge">Radio</span>':t._auto?'<span class="autoBadge">Ajouté auto</span>':""}</button>
     <span class="dur">${fmt(t.duration_ms)}</span>
     ${cur?"":`<button class="qRemove" data-qremove="${i}" aria-label="Retirer de la file">${icon("x")}</button>
     <span class="qHandle" data-qhandle="${i}" aria-label="Glisser pour réordonner">${icon("grip")}</span>`}
@@ -2301,15 +2326,18 @@ async function removeFromQueue(i){
   if(_partyOn)partyRender();
   if(S.demo.on){DEMO.splice(0,DEMO.length,...S.seq.list);toast("Retiré de la file : "+t.name);return}
   const ok=await applyQueueOrder();
+  if(t._guestId&&typeof collabLog==="function")collabLog("Tu as retiré « "+t.name+" » ajouté par "+(t._guestName||"un invité")+".",t._guestId,t._guestName);
   toast("Retiré de la file : "+t.name);
 }
 function renderQueueSheet(){
-  const cur=S.seq.list[S.seq.idx],up=seqUpcoming();
-  openSheet(`<h3>File d'attente</h3><p class="sheetSub">${up.length?up.length+" titre"+(up.length>1?"s":"")+" après celui-ci":"Rien après ce titre"}</p>
+  const cur=S.seq.list[S.seq.idx],up=seqUpcoming(),shown=up.slice(0,120);
+  const mins=Math.round(up.reduce((a,t)=>a+(t.duration_ms||0),0)/60000);
+  openSheet(`<h3>File d'attente</h3><p class="sheetSub">${up.length?up.length+" titre"+(up.length>1?"s":"")+" après celui-ci"+(mins?" · environ "+(mins>=60?Math.floor(mins/60)+" h "+String(mins%60).padStart(2,"0"):mins+" min"):""):"Rien après ce titre"}</p>
     ${S.radio?`<p><span class="radioBadge">${icon("party")} Radio « ${esc(S.radio.label)} »</span> <button class="chip" id="qStopRadio">Arrêter la radio</button></p>`:""}
-    <p><button class="chip" id="qCollab">${icon("plus")} Playlist collaborative, inviter par QR</button></p>
+    <p><button class="chip" id="qCollab">${icon("plus")} Playlist collaborative, inviter par QR${typeof _collab!=="undefined"&&_collab&&_collab.moderation.length?" · "+_collab.moderation.length+" titre(s) à valider":""}</button></p>
     ${cur?qRowHTML(cur,S.seq.idx,true):'<p class="empty">Rien en lecture.</p>'}
-    ${up.length?`<div class="qSep">À suivre</div><div id="qList">${up.map((t,i)=>`<div class="qWrap" data-qwrap="${S.seq.idx+1+i}"><div class="qSwipeBg">${icon("trash")} Supprimer</div>${qRowHTML(t,S.seq.idx+1+i,false)}</div>`).join("")}</div>
+    ${up.length?`<div class="qSep">À suivre</div><div id="qList">${shown.map((t,i)=>`<div class="qWrap" data-qwrap="${S.seq.idx+1+i}"><div class="qSwipeBg">${icon("trash")} Supprimer</div>${qRowHTML(t,S.seq.idx+1+i,false)}</div>`).join("")}</div>
+    ${up.length>shown.length?`<p class="sub" style="margin-top:12px">Et ${up.length-shown.length} titres de plus dans la file, ils apparaîtront ici au fur et à mesure.</p>`:""}
     <p class="sub" style="margin-top:12px">Glisse la poignée pour changer l'ordre, sans couper la musique. Glisse un titre vers la gauche ou touche la croix pour le retirer.</p>`
     :'<p class="empty">Rien après ce titre.'+(S.autoQueue?' La file se remplira toute seule avant la fin.':' Glisse un titre vers la droite dans une liste pour l\'ajouter ici.')+'</p>'}`);
   $("#sheet").querySelectorAll("[data-qplay]").forEach(b=>b.onclick=async()=>{
@@ -2963,6 +2991,9 @@ function plStopLoop(){if(_plRaf)cancelAnimationFrame(_plRaf);_plRaf=0}
 })();
 function partyRender(){
   if(!_partyOn)return;
+  const pc=$("#partyCollab");
+  if(pc)pc.innerHTML=icon("plus")+" Invités QR"+
+    (_collab&&_collab.moderation.length?" · "+_collab.moderation.length+" à valider":"");
   const t=S.pb.track,playing=S.demo.on?S.demo.playing:S.pb.playing;
   $("#partyPlay").innerHTML=icon(playing?"pause":"play");
   if(t){
@@ -2972,8 +3003,9 @@ function partyRender(){
     $("#partyTitle").textContent=t.name;$("#partyArtist").textContent=artistOf(t);
   }
   const up=S.demo.on?DEMO.slice(S.demo.idx+1,S.demo.idx+7):seqUpcoming().slice(0,6);
-  $("#partyQueueList").innerHTML=up.length?'<p class="partyHint">Glisse un titre vers la gauche pour le supprimer, glisse la poignée pour changer l\'ordre.</p>'+up.map((x,i)=>
-    `<div class="pQWrap" data-qwrap="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}"><div class="qSwipeBg">${icon("trash")} Supprimer</div><div class="pQ"><button class="pPlay" data-party-play="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}"><span class="n">${i+1}</span>${artHTML(x,100)}<span class="grow"><b>${esc(x.name)}</b><span>${esc(artistOf(x))}</span>${x._auto?'<span class="autoBadge">Ajouté auto</span>':""}</span></button><span class="qHandle" data-qhandle="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}" aria-label="Glisser pour réordonner">${icon("grip")}</span></div></div>`).join("")
+  const upTotal=S.demo.on?up.length:seqUpcoming().length;
+  $("#partyQueueList").innerHTML=up.length?`<p class="partyHint">${upTotal>6?upTotal+" titres dans la file, les 6 prochains ici. ":""}Glisse un titre vers la gauche pour le supprimer, glisse la poignée pour changer l'ordre.</p>`+up.map((x,i)=>
+    `<div class="pQWrap" data-qwrap="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}"><div class="qSwipeBg">${icon("trash")} Supprimer</div><div class="pQ"><button class="pPlay" data-party-play="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}"><span class="n">${i+1}</span>${artHTML(x,100)}<span class="grow"><b>${esc(x.name)}</b><span>${esc(artistOf(x))}</span>${x._guestName?`<span class="autoBadge">Invité · ${esc(x._guestName)}</span>`:x._auto?'<span class="autoBadge">Ajouté auto</span>':""}</span></button><span class="qHandle" data-qhandle="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}" aria-label="Glisser pour réordonner">${icon("grip")}</span></div></div>`).join("")
     :'<p class="pEmpty">Rien après ce titre.'+(S.autoQueue&&!S.demo.on?' La file se remplira toute seule avant la fin.':' Cherche un titre ci-dessous pour l\'ajouter.')+'</p>';
   $("#partyQueueList").querySelectorAll("[data-party-play]").forEach(b=>b.onclick=()=>{
     const i=+b.dataset.partyPlay;
@@ -3057,110 +3089,487 @@ $("#partyQ").addEventListener("input",e=>{
 });
 
 
-/* ---------- Playlist collaborative par QR ----------
-   Soirée : les potes scannent le QR, cherchent un titre depuis leur
-   téléphone et l'ajoutent à la file, sans compte Spotify et sans
-   aucun accès au compte de lou. Transport gratuit sans carte bancaire :
-   relais public MQTT (EMQX, repli Eclipse), le code de session fait
-   office de clé. Les invités envoient titre + artiste, le lecteur de
-   lou retrouve le titre sur Spotify et l'ajoute à SA file. Seul lou
-   peut retirer un titre, bloquer un invité ou arrêter la session.
-   Limite honnête : relais public, donc code à ne montrer qu'aux potes,
-   et session vivante seulement tant que cette page reste ouverte. */
-const COLLAB_BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://mqtt.eclipseprojects.io:443/mqtt"];
+/* ---------- Playlist collaborative par QR, pensée pour ~40 personnes ----------
+   Les potes scannent le QR, cherchent un titre depuis leur téléphone et
+   l'ajoutent à la file, sans compte Spotify et sans aucun accès au compte
+   de lou. Transport gratuit sans carte bancaire : trois relais publics MQTT
+   en parallèle côté hôte (EMQX, Eclipse, HiveMQ), l'invité se connecte à l'un,
+   bascule sur l'autre si le premier tombe, et réessaie ses ajouts tant que
+   le lecteur n'a pas confirmé. Le code de session fait office de clé.
+   Renforts 40 personnes : boîte d'entrée ordonnée (les titres entrent dans
+   la file dans l'ordre d'arrivée, même si Spotify répond dans le désordre),
+   déduplication par identifiant de message (un réessai ne crée jamais de
+   doublon), résolution Spotify pacée avec cache et respect du 429,
+   5 titres en attente maximum par invité pour que personne ne monopolise
+   la file, file locale jusqu'à 300 titres à suivre.
+   Limites honnêtes : relais publics gratuits sans garantie de service,
+   code à ne montrer qu'aux potes, session vivante seulement tant que cette
+   page reste ouverte. Si tous les relais et le wifi tombent en même temps,
+   les téléphones gardent leurs ajouts et réessaient pendant 10 minutes. */
+const COLLAB_BROKERS=[
+  {name:"Relais 1",url:"wss://broker.emqx.io:8084/mqtt"},
+  {name:"Relais 2",url:"wss://mqtt.eclipseprojects.io:443/mqtt"},
+  {name:"Relais 3",url:"wss://broker.hivemq.com:8884/mqtt"}];
+const COLLAB_PER_GUEST=5;      /* titres en attente max par invité */
+const COLLAB_INBOX_MAX=240;    /* ajouts en traitement max, au-delà on demande de réessayer */
+const COLLAB_QUEUE_MAX=300;    /* titres à suivre max dans la file locale */
+const collabSleep=ms=>new Promise(r=>setTimeout(r,ms));
+const collabNorm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
 let _collab=null;
+
+/* Boîte d'entrée ordonnée, logique pure testable en simulation :
+   résolution en parallèle bornée, entrée en file strictement dans
+   l'ordre d'arrivée, déduplication par msgId, annulation par invité. */
+function createOrderedInbox(opts){
+  const jobs=new Map(),seen=new Map();
+  let nextSeq=1,resolveSeq=1,commitSeq=1,active=0,committing=false;
+  const notify=()=>{if(opts.onChange)try{opts.onChange()}catch(e){}};
+  function pump(){
+    while(active<opts.concurrency){
+      const job=jobs.get(resolveSeq);
+      if(!job)return;
+      resolveSeq++;active++;
+      (async()=>{
+        try{job.result=job.cancelled?{cancelled:true}:await opts.resolve(job)}
+        catch(e){job.result={error:e}}
+        active--;pump();commitPump();
+      })();
+    }
+  }
+  async function commitPump(){
+    if(committing)return;committing=true;
+    while(jobs.has(commitSeq)&&jobs.get(commitSeq).result!==undefined){
+      const job=jobs.get(commitSeq);
+      let ack;
+      if(job.cancelled)ack={ok:false,text:job.cancelReason||"Demande annulée."};
+      else{
+        try{ack=await opts.commit(job,job.result)}
+        catch(e){ack={ok:false,text:"Le lecteur n'a pas pu ajouter ce titre, réessaie."}}
+      }
+      job.ack=ack;jobs.delete(commitSeq);commitSeq++;
+      if(job.onAck)try{job.onAck(ack)}catch(e){}
+      notify();
+    }
+    committing=false;
+    if(jobs.has(commitSeq)&&jobs.get(commitSeq).result!==undefined)commitPump();
+  }
+  return {
+    push(job){
+      const old=seen.get(job.msgId);
+      if(old){
+        if(job.onAck)job.onAck(old.ack||{ok:true,pending:true,
+          text:"Déjà reçu, ton titre est en attente de traitement."});
+        return {duplicate:true,position:jobs.size};
+      }
+      job.seq=nextSeq++;jobs.set(job.seq,job);seen.set(job.msgId,job);
+      if(seen.size>1200){for(const [k,v] of seen){if(v.ack)seen.delete(k);if(seen.size<=1000)break}}
+      pump();notify();
+      return {duplicate:false,position:jobs.size};
+    },
+    lookup(msgId){const j=seen.get(msgId);return j?{ack:j.ack||null}:null},
+    setAck(msgId,ack){const j=seen.get(msgId);if(j)j.ack=ack},
+    pending(){return jobs.size},
+    pendingForGuest(id){let n=0;for(const j of jobs.values())if(j.guestId===id)n++;return n},
+    cancelByGuest(id,reason){
+      let n=0;
+      for(const j of jobs.values())if(j.guestId===id&&!j.cancelled){
+        j.cancelled=true;j.cancelReason=reason;n++;
+        if(j.seq>=resolveSeq&&j.result===undefined)j.result={cancelled:true};
+      }
+      commitPump();notify();return n;
+    },
+    cancelAll(reason){
+      for(const j of jobs.values())if(!j.cancelled){
+        j.cancelled=true;j.cancelReason=reason;
+        if(j.seq>=resolveSeq&&j.result===undefined)j.result={cancelled:true};
+      }
+      commitPump();notify();
+    }
+  };
+}
+
 function loadScriptOnce(src){
   return new Promise((res,rej)=>{
     if(document.querySelector(`script[src="${src}"]`)){res();return}
     const sc=document.createElement("script");sc.src=src;
-    sc.onload=()=>res();sc.onerror=()=>rej(new Error("Chargement impossible : "+src));
+    sc.onload=()=>res();sc.onerror=()=>{sc.remove();rej(new Error("Chargement impossible"))};
     document.head.appendChild(sc);
   });
 }
-async function mqttConnect(){
-  await loadScriptOnce("https://unpkg.com/mqtt@5/dist/mqtt.min.js");
-  let lastErr=null;
-  for(const url of COLLAB_BROKERS){
-    try{
-      const client=await new Promise((res,rej)=>{
-        const c=mqtt.connect(url,{connectTimeout:6000,reconnectPeriod:0,
-          clientId:"lou-lecteur-"+Math.random().toString(36).slice(2,10)});
-        const to=setTimeout(()=>{try{c.end(true)}catch(e){}rej(new Error("Délai dépassé"))},7000);
-        c.on("connect",()=>{clearTimeout(to);res(c)});
-        c.on("error",e=>{clearTimeout(to);try{c.end(true)}catch(err){}rej(e)});
-      });
-      return client;
-    }catch(e){lastErr=e}
+async function loadMqttLib(){
+  if(window.mqtt)return;
+  let last=null;
+  for(const src of ["https://unpkg.com/mqtt@5/dist/mqtt.min.js",
+                    "https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"]){
+    try{await loadScriptOnce(src);if(window.mqtt)return}catch(e){last=e}
   }
-  throw lastErr||new Error("Relais collaboratif injoignable.");
+  throw last||new Error("Librairie de session impossible à charger.");
+}
+/* Client MQTT qui se reconnecte tout seul, se réabonne à chaque connexion
+   et garde une session persistante courte : les messages QoS 1 envoyés
+   pendant une coupure de wifi sont livrés à la reconnexion. */
+async function mqttClient(broker,clientId,topic,handlers){
+  await loadMqttLib();
+  const client=mqtt.connect(broker.url,{
+    clientId,protocolVersion:5,clean:false,keepalive:30,
+    reconnectPeriod:3000,connectTimeout:8000,queueQoSZero:false,resubscribe:true,
+    properties:{sessionExpiryInterval:3600}});
+  client.on("connect",()=>{
+    client.subscribe(topic,{qos:1});
+    if(handlers.onState)handlers.onState(true);
+  });
+  client.on("offline",()=>{if(handlers.onState)handlers.onState(false)});
+  client.on("close",()=>{if(handlers.onState)handlers.onState(false)});
+  client.on("error",()=>{});
+  client.on("message",(t,payload)=>{
+    try{handlers.onMessage(JSON.parse(payload.toString()))}catch(e){}
+  });
+  return client;
 }
 const collabTopic=code=>"lou-lecteur-collab/v1/"+code;
 const collabCodeNew=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),
   b=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[b%31]).join("");
-async function collabResolveTrack(title,artist){
-  const q1=`track:"${title}" artist:"${artist}"`;
-  for(const q of [q1,title+" "+artist]){
-    try{
-      const d=await api(`/search?q=${encodeURIComponent(q)}&type=track&limit=5`);
-      const items=((d.tracks&&d.tracks.items)||[]).filter(Boolean);
-      if(items.length){
-        const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-        const best=items.find(t=>norm(t.name)===norm(title))||items[0];
-        regTracks([best]);return best;
-      }
-    }catch(e){}
-  }
-  return null;
+const collabTabId=()=>{let id=sessionStorage.getItem("lm_tab");
+  if(!id){id=Math.random().toString(36).slice(2,8);sessionStorage.setItem("lm_tab",id)}return id};
+function collabPublish(client,code,msg){
+  try{client.publish(collabTopic(code),JSON.stringify(msg),{qos:1})}catch(e){}
 }
-async function collabHostReceive(msg){
+function collabAck(msg,ack){
+  if(!_collab)return;
+  const payload={type:"ack",to:msg.guestId,msgId:msg.msgId,
+    ok:!!ack.ok,pending:!!ack.pending,text:ack.text||"",
+    retryAfter:ack.retryAfter||0};
+  for(const c of _collab.clients)if(c.online)collabPublish(c.client,_collab.code,payload);
+}
+
+/* Résolution Spotify pacée : au plus un départ de recherche toutes les
+   220 ms, cache par titre+artiste (40 fois le même titre = 1 recherche),
+   attente respectée sur 429, réessais bornés sur erreur passagère. */
+async function collabSpotifyGate(){
+  const run=async()=>{
+    const wait=Math.max(0,(_collab?_collab.spotifyPauseUntil:0)-Date.now(),
+      (_collab?_collab.lastSearchAt:0)+220-Date.now());
+    if(wait>0)await collabSleep(Math.min(wait,35000));
+    if(_collab)_collab.lastSearchAt=Date.now();
+  };
+  if(!_collab)return run();
+  _collab.searchChain=_collab.searchChain.then(run,run);
+  return _collab.searchChain;
+}
+async function collabSearchOnce(q){
+  await collabSpotifyGate();
+  const timeout=new Promise((_,rej)=>setTimeout(()=>{
+    const e=new Error("Spotify ne répond pas");e.status=0;rej(e)},12000));
+  const d=await Promise.race([
+    api(`/search?q=${encodeURIComponent(q)}&type=track&limit=5`),timeout]);
+  return ((d.tracks&&d.tracks.items)||[]).filter(Boolean);
+}
+async function collabResolveTrack(job){
+  const key=collabNorm(job.title)+"|"+collabNorm(job.artist);
+  if(_collab&&_collab.resolveCache.has(key))return _collab.resolveCache.get(key);
+  const work=(async()=>{
+    let lastErr=null;
+    for(let attempt=0;attempt<4;attempt++){
+      try{
+        let items=await collabSearchOnce(`track:"${job.title}" artist:"${job.artist}"`);
+        if(!items.length)items=await collabSearchOnce(job.title+" "+job.artist);
+        if(!items.length)return {track:null};
+        const nt=collabNorm(job.title),na=collabNorm(job.artist);
+        const score=t=>(collabNorm(t.name)===nt?4:collabNorm(t.name).includes(nt)?2:0)
+          +((t.artists||[]).some(a=>collabNorm(a.name)===na)?3:
+            (t.artists||[]).some(a=>na.includes(collabNorm(a.name)))?1:0);
+        const best=[...items].sort((a,b)=>score(b)-score(a))[0];
+        regTracks([best]);
+        return {track:best};
+      }catch(e){
+        lastErr=e;
+        if(e.status===429){
+          const wait=Math.min(30,Math.max(1,e.retryAfter||Math.pow(2,attempt+1)));
+          if(_collab)_collab.spotifyPauseUntil=Date.now()+wait*1000;
+          await collabSleep(wait*1000);continue;
+        }
+        if(e.status&&e.status<500&&e.status!==408)break;
+        await collabSleep(1000*Math.pow(2,attempt));
+      }
+    }
+    return {track:null,error:lastErr};
+  })();
+  if(_collab){
+    _collab.resolveCache.set(key,work);
+    work.then(r=>{if(!r.track&&_collab)_collab.resolveCache.delete(key)});
+  }
+  return work;
+}
+
+/* Limite par minute, logique pure : renvoie l'attente en secondes, 0 si ok. */
+function collabRateWait(stamps,now,rate){
+  const fresh=(stamps||[]).filter(t=>now-t<60000);
+  if(fresh.length<Math.max(1,rate))return 0;
+  return Math.max(1,Math.ceil((fresh[0]+60000-now)/1000));
+}
+function collabGuestUpcoming(id){
+  return seqUpcoming().filter(t=>t._guestId===id).length;
+}
+async function collabAppendTrack(clone,job){
+  const t=clone,name=job.name;
+  if(!S.pb.track){
+    /* Rien ne joue encore : le premier titre accepté lance la musique. */
+    S.seq={list:[clone],idx:0,contextUri:null,dirty:true};
+    S.queueAdds.push({t:clone,front:false});
+    playList(S.seq.list,0,null);
+  }else{
+    if(!await ensureSeq())return {ok:false,text:"Le lecteur n'est pas prêt, réessaie dans un moment."};
+    if(seqUpcoming().length>=COLLAB_QUEUE_MAX)
+      return {ok:false,text:"La file est pleine pour l'instant, réessaie plus tard."};
+    S.queueAdds.push({t:clone,front:false});
+    S.seq.list.push(clone);
+    await applyQueueOrder();
+  }
+  _collab.accepted[job.guestId]=(_collab.accepted[job.guestId]||0)+1;
+  collabLog(name+" : « "+t.name+" » — "+artistOf(t)+" accepté dans la file.",job.guestId,name);
+  const pos=seqUpcoming().findIndex(x=>x._collabMsgId===job.msgId)+1;
+  collabScheduleRender();
+  return {ok:true,text:"Accepté, ajouté à la file"+(pos>0?" (position "+pos+")":"")+" : "+t.name};
+}
+async function collabCommit(job,result){
+  const name=job.name;
+  if(_collab.blocked.has(job.guestId))return {ok:false,text:"Tu es bloqué pour cette session."};
+  if(!result||!result.track){
+    if(result&&result.error)return {ok:false,
+      text:"Spotify n'a pas répondu pour « "+job.title+" », réessaie dans un moment."};
+    return {ok:false,text:"Introuvable sur Spotify : "+job.title};
+  }
+  const t=result.track;
+  const cur=S.seq.list[S.seq.idx];
+  if((cur&&cur.id===t.id)||seqUpcoming().some(x=>x.id===t.id)
+    ||_collab.moderation.some(m=>m.track.id===t.id))
+    return {ok:true,text:"Déjà dans la file ou en attente de validation : "+t.name};
+  const clone={...t,_guestId:job.guestId,_guestName:name,_collabMsgId:job.msgId};
+  if(S.collabModeration){
+    /* Filtre de lou : le titre attend son Accepter / Refuser, il n'est
+       pas encore dans la file. L'invité est prévenu à la décision. */
+    _collab.moderation.push({msgId:job.msgId,guestId:job.guestId,name,
+      title:job.title,artist:job.artist,track:clone,at:Date.now()});
+    collabLog(name+" propose « "+t.name+" » — "+artistOf(t)+" (en attente de validation).",
+      job.guestId,name);
+    toast("Titre invité en attente de validation : "+t.name);
+    collabPersist();collabScheduleRender();
+    return {ok:true,pending:true,moderation:true,
+      text:"Reçu : « "+t.name+" » attend la validation de l'hôte, tu seras prévenu."};
+  }
+  const ack=await collabAppendTrack(clone,job);
+  if(ack.ok&&_collab.inbox.pending()<=1)toast(name+" a ajouté « "+t.name+" » à la file.");
+  return ack;
+}
+async function collabDecide(msgId,accept){
+  if(!_collab)return;
+  const i=_collab.moderation.findIndex(m=>m.msgId===msgId);
+  if(i<0)return;
+  const [item]=_collab.moderation.splice(i,1);
+  const job={guestId:item.guestId,msgId:item.msgId,name:item.name,
+    title:item.title,artist:item.artist};
+  let ack;
+  if(!accept){
+    ack={ok:false,text:"Refusé par l'hôte : "+item.track.name};
+    collabLog(item.name+" : « "+item.track.name+" » refusé.",item.guestId,item.name);
+  }else if(_collab.blocked.has(item.guestId)){
+    ack={ok:false,text:"Tu es bloqué pour cette session."};
+  }else{
+    const cur=S.seq.list[S.seq.idx];
+    if((cur&&cur.id===item.track.id)||seqUpcoming().some(x=>x.id===item.track.id))
+      ack={ok:true,text:"Déjà dans la file : "+item.track.name};
+    else ack=await collabAppendTrack(item.track,job);
+  }
+  _collab.inbox.setAck(job.msgId,ack);
+  collabAck(job,ack);
+  collabPersist();collabScheduleRender();
+  if(_partyOn)partyRender();
+}
+async function collabDecideAll(accept){
+  if(!_collab)return;
+  /* Dans l'ordre affiché, un par un, chaque invité reçoit sa réponse. */
+  while(_collab&&_collab.moderation.length)
+    await collabDecide(_collab.moderation[0].msgId,accept);
+  toast(accept?"Tous les titres en attente sont acceptés.":"Tous les titres en attente sont refusés.");
+}
+function collabMoveModeration(msgId,dir){
+  if(!_collab)return;
+  const i=_collab.moderation.findIndex(m=>m.msgId===msgId),j=i+dir;
+  if(i<0||j<0||j>=_collab.moderation.length)return;
+  [_collab.moderation[i],_collab.moderation[j]]=[_collab.moderation[j],_collab.moderation[i]];
+  collabPersist();updateCollabLive();
+}
+function collabHostReceive(msg){
   if(!_collab||!msg||typeof msg!=="object")return;
-  const ack=(ok,text)=>{try{_collab.client.publish(collabTopic(_collab.code),
-    JSON.stringify({type:"ack",to:msg.guestId,msgId:msg.msgId,ok,text}))}catch(e){}};
-  if(msg.type==="hello"){
-    _collab.log.unshift({text:(msg.name||"Un invité")+" a rejoint la session.",guestId:msg.guestId,name:msg.name});
-    renderCollabSheet();return;
+  const guestId=String(msg.guestId||"");
+  if(!/^[A-Za-z0-9_-]{4,40}$/.test(guestId))return;
+  const name=String(msg.name||"Invité").slice(0,24);
+  if(msg.type==="hello"||msg.type==="ping"){
+    const g=_collab.guests.get(guestId);
+    _collab.guests.set(guestId,{name,lastSeen:Date.now(),
+      joinedAt:g?g.joinedAt:Date.now(),logged:g?g.logged:false});
+    if(msg.type==="hello"&&(!g||!g.logged)){
+      _collab.guests.get(guestId).logged=true;
+      collabLog(name+" a rejoint la session.",guestId,name);
+    }
+    collabScheduleRender();return;
   }
   if(msg.type!=="add")return;
-  const name=String(msg.name||"Invité").slice(0,24);
+  const msgId=String(msg.msgId||"").slice(0,80);
   const title=String(msg.title||"").slice(0,120),artist=String(msg.artist||"").slice(0,120);
-  if(!title){ack(false,"Titre manquant.");return}
-  if(_collab.blocked.has(msg.guestId)){ack(false,"Tu es bloqué pour cette session.");return}
-  const count=_collab.counts[msg.guestId]||0;
-  if(count>=15){ack(false,"Limite de 15 titres par invité pour cette session.");return}
-  if(_collab.seen.has(msg.msgId))return;
-  _collab.seen.add(msg.msgId);
-  const t=await collabResolveTrack(title,artist);
-  if(!t){ack(false,"Introuvable sur Spotify : "+title);return}
-  if(seqUpcoming().some(x=>x.id===t.id)){ack(true,"Déjà dans la file : "+t.name);return}
-  const ok=await addToQueue(t,false);
-  if(ok){
-    _collab.counts[msg.guestId]=count+1;
-    _collab.log.unshift({text:name+" a ajouté « "+t.name+" » — "+artistOf(t),guestId:msg.guestId,name,trackId:t.id});
-    ack(true,"Ajouté à la file : "+t.name);
-    if(_partyOn)partyRender();
-  }else ack(false,"Le lecteur n'a pas pu ajouter ce titre.");
-  renderCollabSheet();
+  if(!msgId||!title)return;
+  const seen=_collab.inbox.lookup(msgId);
+  if(seen){ /* réessai du téléphone : même réponse, jamais de doublon */
+    collabAck({guestId,msgId},seen.ack||{ok:true,pending:true,
+      text:"Déjà reçu, ton titre est en attente de traitement."});
+    return;
+  }
+  if(_collab.blocked.has(guestId)){
+    collabAck({guestId,msgId},{ok:false,text:"Tu es bloqué pour cette session."});return;
+  }
+  /* Pas plus de N titres proposés par minute et par invité (2 par défaut,
+     réglable par lou). La demande n'est pas perdue : le téléphone garde
+     le titre et le renvoie tout seul après l'attente annoncée. */
+  const now=Date.now(),rate=Math.max(1,S.collabRate||2);
+  const stamps=(_collab.rateStamps[guestId]||[]).filter(t=>now-t<60000);
+  _collab.rateStamps[guestId]=stamps;
+  const wait=collabRateWait(stamps,now,rate);
+  if(wait>0){
+    collabAck({guestId,msgId},{ok:false,pending:true,retryAfter:wait,
+      text:"Limite de "+rate+" titre"+(rate>1?"s":"")+" par minute atteinte : « "+title+
+        " » partira tout seul dans "+wait+" s, garde cette page ouverte."});
+    return;
+  }
+  const pendingGuest=_collab.inbox.pendingForGuest(guestId)+collabGuestUpcoming(guestId)
+    +_collab.moderation.filter(m=>m.guestId===guestId).length;
+  if(pendingGuest>=COLLAB_PER_GUEST){
+    collabAck({guestId,msgId},{ok:false,
+      text:"Tu as déjà "+COLLAB_PER_GUEST+" titres en attente dans la file, laisse passer les autres puis réessaie."});
+    return;
+  }
+  if(_collab.inbox.pending()>=COLLAB_INBOX_MAX){
+    collabAck({guestId,msgId},{ok:false,text:"Beaucoup de demandes en même temps, réessaie dans quelques secondes."});
+    return;
+  }
+  stamps.push(now);
+  const job={guestId,msgId,name,title,artist,
+    onAck:ack=>collabAck({guestId,msgId},ack)};
+  const r=_collab.inbox.push(job);
+  if(!r.duplicate)collabAck({guestId,msgId},{ok:true,pending:true,
+    text:"Reçu, en attente de traitement ("+r.position+" demande"+(r.position>1?"s":"")+" en cours)…"});
+  collabScheduleRender();
 }
-async function collabStart(){
+function collabLog(text,guestId,name){
+  if(!_collab)return;
+  _collab.log.unshift({text,guestId:guestId||"",name:name||"",at:Date.now()});
+  _collab.log=_collab.log.slice(0,80);
+  collabPersist();collabScheduleRender();
+}
+function collabPersist(){
+  if(!_collab)return;
+  try{store.set("collabSession",{code:_collab.code,startedAt:_collab.startedAt,
+    blocked:[..._collab.blocked],accepted:_collab.accepted,
+    moderation:_collab.moderation.slice(0,200),
+    log:_collab.log.slice(0,30)})}catch(e){}
+}
+function collabSaved(){
+  const s=store.get("collabSession",null);
+  if(s&&s.code&&Date.now()-(s.startedAt||0)<6*3600*1000)return s;
+  return null;
+}
+async function collabStart(resume){
   if(_collab)return _collab;
   if(S.demo.on||!connected()){toast("Connecte Spotify d'abord, la session ajoute dans ta file.");return null}
-  const code=collabCodeNew();
-  const client=await mqttConnect();
-  _collab={code,client,blocked:new Set(store.get("collabBlocked",[])),
-    log:[],counts:{},seen:new Set()};
-  client.subscribe(collabTopic(code));
-  client.on("message",(topic,payload)=>{
-    try{collabHostReceive(JSON.parse(payload.toString()))}catch(e){}
-  });
-  client.on("close",()=>{if(_collab&&_collab.client===client)toast("Session collaborative déconnectée du relais.")});
+  const saved=resume?collabSaved():null;
+  const code=saved?saved.code:collabCodeNew();
+  _collab={code,clients:[],blocked:new Set(saved?saved.blocked||[]:store.get("collabBlocked",[])),
+    log:saved?saved.log||[]:[],accepted:saved?saved.accepted||{}:{},
+    guests:new Map(),resolveCache:new Map(),lastSearchAt:0,rateStamps:{},
+    moderation:saved&&Array.isArray(saved.moderation)?saved.moderation:[],
+    spotifyPauseUntil:0,searchChain:Promise.resolve(),
+    startedAt:saved?saved.startedAt:Date.now(),renderTimer:null};
+  _collab.inbox=createOrderedInbox({concurrency:3,
+    resolve:collabResolveTrack,commit:collabCommit,
+    onChange:()=>collabScheduleRender()});
+  /* Hôte connecté aux deux relais : si l'un tombe, les invités basculent
+     sur l'autre et leurs ajouts arrivent quand même, dédupliqués ici. */
+  for(const broker of COLLAB_BROKERS){
+    const entry={name:broker.name,client:null,online:false};
+    _collab.clients.push(entry);
+    mqttClient(broker,"lou-host-"+code+"-"+collabTabId(),collabTopic(code),{
+      onMessage:collabHostReceive,
+      onState:on=>{entry.online=on;collabScheduleRender()}
+    }).then(c=>{entry.client=c})
+      .catch(()=>{entry.online=false;collabScheduleRender()});
+  }
+  collabPersist();
+  /* Présence : un invité sans signe depuis 90 s n'est plus compté connecté. */
+  _collab.presenceTimer=setInterval(()=>collabScheduleRender(),30000);
   return _collab;
 }
 function collabStop(){
   if(!_collab)return;
-  try{_collab.client.publish(collabTopic(_collab.code),JSON.stringify({type:"closed"}))}catch(e){}
-  try{_collab.client.end(true)}catch(e){}
-  _collab=null;toast("Session collaborative arrêtée.");
+  _collab.inbox.cancelAll("La session est terminée.");
+  for(const m of _collab.moderation){
+    const ack={ok:false,text:"La session est terminée, « "+m.track.name+" » n'a pas été ajouté."};
+    _collab.inbox.setAck(m.msgId,ack);collabAck(m,ack);}
+  _collab.moderation=[];
+  for(const c of _collab.clients){
+    if(c.client){collabPublish(c.client,_collab.code,{type:"closed"});
+      try{c.client.end(true)}catch(e){}}
+  }
+  clearInterval(_collab.presenceTimer);
+  _collab=null;store.del("collabSession");
+  toast("Session collaborative arrêtée.");
 }
+function collabBlockGuest(guestId,name){
+  if(!_collab||!guestId)return;
+  _collab.blocked.add(guestId);
+  const cancelled=_collab.inbox.cancelByGuest(guestId,"Tu es bloqué pour cette session.");
+  const modRemoved=_collab.moderation.filter(m=>m.guestId===guestId);
+  _collab.moderation=_collab.moderation.filter(m=>m.guestId!==guestId);
+  for(const m of modRemoved){
+    const ack={ok:false,text:"Tu es bloqué pour cette session, « "+m.track.name+" » est refusé."};
+    _collab.inbox.setAck(m.msgId,ack);collabAck(m,ack);}
+  const before=S.seq.list.length;
+  S.seq.list=S.seq.list.filter((t,i)=>i<=S.seq.idx||t._guestId!==guestId);
+  S.queueAdds=S.queueAdds.filter(a=>a.t._guestId!==guestId);
+  const removed=before-S.seq.list.length;
+  applyQueueOrder();
+  for(const c of _collab.clients)if(c.online)
+    collabPublish(c.client,_collab.code,{type:"blocked",to:guestId});
+  collabLog((name||"Un invité")+" bloqué"+(removed?", "+removed+" titre(s) retiré(s) de la file":"")
+    +(cancelled+modRemoved.length?", "+(cancelled+modRemoved.length)+" demande(s) annulée(s)":"")+".",guestId,name);
+  toast("Invité bloqué, ses titres en attente sont retirés.");
+  collabScheduleRender();
+}
+function collabStats(){
+  if(!_collab)return null;
+  const now=Date.now();
+  const guests=[..._collab.guests.entries()]
+    .filter(([,g])=>now-g.lastSeen<90000)
+    .map(([id,g])=>({id,...g,accepted:_collab.accepted[id]||0,
+      pending:_collab.inbox.pendingForGuest(id)+collabGuestUpcoming(id)
+        +_collab.moderation.filter(m=>m.guestId===id).length,
+      blocked:_collab.blocked.has(id)}));
+  return {guests,pending:_collab.inbox.pending(),
+    moderation:_collab.moderation.length,
+    queue:seqUpcoming().length,
+    relays:_collab.clients.map(c=>({name:c.name,online:c.online}))};
+}
+let _collabRenderAt=0;
+function collabScheduleRender(){
+  if(!_collab||_collab.renderTimer)return;
+  const wait=Math.max(0,600-(Date.now()-_collabRenderAt));
+  _collab.renderTimer=setTimeout(()=>{
+    if(!_collab)return;_collab.renderTimer=null;_collabRenderAt=Date.now();
+    updateCollabLive();
+    if(_partyOn)partyRender();
+    if(window._queueOpen&&$("#modal").classList.contains("open")
+      &&!document.querySelector(".qRow.dragging"))renderQueueSheet();
+  },wait);
+}
+
 /* Générateur QR local (aucune librairie externe) : mode octet, correction M,
    versions 1 à 10, masque fixe valide. Le QR doit s'afficher même si un
    CDN est bloqué ou lent. */
@@ -3257,39 +3666,112 @@ function qrSvg(text){
 function collabJoinUrl(code){
   return location.origin+location.pathname+"?join="+code;
 }
-function renderCollabSheet(){
-  if(!$("#modal").classList.contains("open")||!window._collabSheetOpen)return;
-  showCollab(true);
+function collabLiveHTML(){
+  const st=collabStats();if(!st)return "";
+  const relayTxt=st.relays.map(r=>(r.online?"● ":"○ ")+r.name).join(" · ");
+  const guests=st.guests.length?st.guests.map(g=>
+    `<div class="sugRow"><span class="grow"><b>${esc(g.name)}</b>
+     <span>${g.accepted} titre${g.accepted>1?"s":""} ajouté${g.accepted>1?"s":""} · ${g.pending} en attente${g.blocked?" · bloqué":""}</span></span>
+     ${g.blocked?`<button class="chip" data-collab-unblock="${esc(g.id)}">Débloquer</button>`
+       :`<button class="chip" data-collab-block="${esc(g.id)}" data-collab-name="${esc(g.name)}">Bloquer</button>`}
+     </div>`).join("")
+    :'<p class="empty">Personne pour l\'instant. Montre le QR code à tes potes.</p>';
+  const log=_collab.log.length?_collab.log.slice(0,30).map(l=>
+    `<div class="sugRow"><span class="grow"><b>${esc(l.text)}</b></span></div>`).join("")
+    :'<p class="empty">Rien pour l\'instant.</p>';
+  const mod=_collab.moderation;
+  const modHTML=mod.length?mod.slice(0,40).map((m,i)=>
+    `<div class="sugRow">${artHTML(m.track,100)}
+     <span class="grow"><b>${esc(m.track.name)}</b>
+     <span>${esc(artistOf(m.track))} · proposé par ${esc(m.name)}</span></span>
+     <button class="chip" data-mod-up="${esc(m.msgId)}" aria-label="Monter">↑</button>
+     <button class="chip" data-mod-down="${esc(m.msgId)}" aria-label="Descendre">↓</button>
+     <button class="chip" data-mod-refuse="${esc(m.msgId)}">Refuser</button>
+     <button class="chip" data-mod-accept="${esc(m.msgId)}" style="background:var(--green);color:#06130a;font-weight:800">Accepter</button>
+     </div>`).join("")
+    +(mod.length>40?`<p class="sub">Et ${mod.length-40} autres titres en attente, ils apparaîtront ici au fur et à mesure.</p>`:"")
+    :'<p class="empty">Aucun titre en attente de validation.</p>';
+  return `<p class="sub" style="text-align:center"><b>${st.guests.length} invité${st.guests.length>1?"s":""} connecté${st.guests.length>1?"s":""}</b>
+    · ${st.pending} demande${st.pending>1?"s":""} en traitement · ${st.moderation} en attente de validation · ${st.queue} titre${st.queue>1?"s":""} dans la file<br>${esc(relayTxt)}</p>
+    <h3 style="margin-top:18px">Réglages de la session</h3>
+    <div class="chips">
+      <button class="chip ${S.collabModeration?"on":""}" data-collab-mod="on">Je filtre avant la file</button>
+      <button class="chip ${!S.collabModeration?"on":""}" data-collab-mod="off">Ajout direct sans filtre</button>
+    </div>
+    <p class="sub">Titres proposés par minute et par invité :</p>
+    <div class="chips">${[1,2,3,5].map(n=>
+      `<button class="chip ${S.collabRate===n?"on":""}" data-collab-rate="${n}">${n} / min</button>`).join("")}</div>
+    <h3 style="margin-top:18px">En attente de validation (${mod.length})</h3>
+    ${mod.length?`<div class="actions"><button class="btn green" id="modAcceptAll">Tout accepter</button>
+      <button class="btn ghost" id="modRefuseAll">Tout refuser</button></div>`:""}
+    <div>${modHTML}</div>
+    <p class="sub">L'ordre de la file acceptée se change à la poignée dans la file ou le mode soirée. Retirer un titre accepté : croix ou glisser vers la gauche.</p>
+    <h3 style="margin-top:18px">Invités</h3><div>${guests}</div>
+    <h3 style="margin-top:18px">Activité</h3><div>${log}</div>`;
+}
+function updateCollabLive(){
+  const box=$("#collabLive");
+  if(!box||!_collab||!window._collabSheetOpen)return;
+  box.innerHTML=collabLiveHTML();
+  box.querySelectorAll("[data-collab-block]").forEach(b=>b.onclick=()=>
+    collabBlockGuest(b.dataset.collabBlock,b.dataset.collabName));
+  box.querySelectorAll("[data-mod-accept]").forEach(b=>b.onclick=()=>collabDecide(b.dataset.modAccept,true));
+  box.querySelectorAll("[data-mod-refuse]").forEach(b=>b.onclick=()=>collabDecide(b.dataset.modRefuse,false));
+  box.querySelectorAll("[data-mod-up]").forEach(b=>b.onclick=()=>collabMoveModeration(b.dataset.modUp,-1));
+  box.querySelectorAll("[data-mod-down]").forEach(b=>b.onclick=()=>collabMoveModeration(b.dataset.modDown,1));
+  const aa=$("#modAcceptAll");if(aa)aa.onclick=()=>collabDecideAll(true);
+  const ra=$("#modRefuseAll");if(ra)ra.onclick=()=>collabDecideAll(false);
+  box.querySelectorAll("[data-collab-mod]").forEach(b=>b.onclick=async()=>{
+    const on=b.dataset.collabMod==="on";
+    S.collabModeration=on;store.set("collabModeration",on);
+    if(!on&&_collab.moderation.length){
+      toast("Filtre coupé : les titres en attente entrent dans la file.");
+      await collabDecideAll(true);
+    }else toast(on?"Filtre activé : tu valides chaque titre avant la file."
+      :"Ajout direct : les titres invités entrent sans validation.");
+    updateCollabLive();
+  });
+  box.querySelectorAll("[data-collab-rate]").forEach(b=>b.onclick=()=>{
+    S.collabRate=+b.dataset.collabRate;store.set("collabRate",S.collabRate);
+    toast("Limite : "+S.collabRate+" titre(s) par minute et par invité.");
+    updateCollabLive();
+  });
+  box.querySelectorAll("[data-collab-unblock]").forEach(b=>b.onclick=()=>{
+    _collab.blocked.delete(b.dataset.collabUnblock);
+    collabLog("Invité débloqué.",b.dataset.collabUnblock,"");
+    toast("Invité débloqué.");updateCollabLive();
+  });
 }
 async function showCollab(keep){
   window._collabSheetOpen=true;
   if(!_collab){
+    const saved=collabSaved();
     openSheet(`<h3>Playlist collaborative</h3>
-      <p class="sheetSub">Tes potes scannent un QR code et ajoutent des titres à ta file depuis leur téléphone, sans compte Spotify. Toi seul peux retirer, bloquer ou arrêter.</p>
-      <div class="actions"><button class="btn green" id="collabGo">${icon("plus")} Démarrer la session</button></div>
-      <p class="sub">Gratuit, rien à installer, aucune carte bancaire. La session vit tant que cette page reste ouverte, montre le code seulement à tes potes.</p>`);
-    $("#collabGo").onclick=async()=>{
-      $("#collabGo").disabled=true;$("#collabGo").textContent="Connexion au relais…";
-      try{await collabStart();showCollab(true)}
+      <p class="sheetSub">Tes potes scannent un QR code et ajoutent des titres à ta file depuis leur téléphone, sans compte Spotify. Pensé pour une quarantaine de personnes en même temps : par défaut tu filtres chaque titre avec Accepter / Refuser avant qu'il entre dans la file, chaque invité est limité à 2 titres proposés par minute, et chaque téléphone est prévenu de ta décision. Toi seul peux retirer, bloquer ou arrêter.</p>
+      ${saved?`<div class="actions"><button class="btn green" id="collabResume">${icon("plus")} Reprendre la session ${esc(saved.code)}</button></div>`:""}
+      <div class="actions"><button class="btn ${saved?"ghost":"green"}" id="collabGo">${icon("plus")} ${saved?"Nouvelle session":"Démarrer la session"}</button></div>
+      <p class="sub">Gratuit, rien à installer, aucune carte bancaire. Lance d'abord un titre, ou le premier titre accepté lancera la musique. La session vit tant que cette page reste ouverte, montre le code seulement à tes potes. Si le wifi coupe quelques instants, les téléphones réessaient tout seuls.</p>`);
+    const go=async(resume,btn)=>{
+      btn.disabled=true;btn.textContent="Connexion aux relais…";
+      try{const s=await collabStart(resume);if(s)showCollab(true)}
       catch(e){toast("Session impossible : "+e.message);window._collabSheetOpen=false;closeSheet()}
     };
+    $("#collabGo").onclick=e=>go(false,e.currentTarget);
+    const resumeBtn=$("#collabResume");
+    if(resumeBtn)resumeBtn.onclick=e=>go(true,e.currentTarget);
     return;
   }
   const url=collabJoinUrl(_collab.code);
   openSheet(`<h3>Playlist collaborative</h3>
-    <p class="sheetSub">Tes potes scannent ce QR code, cherchent un titre, il arrive dans ta file.</p>
+    <p class="sheetSub">Tes potes scannent ce QR code, cherchent un titre, il arrive dans ta file. Jusqu'à une quarantaine en même temps.</p>
     <div id="collabQr"></div>
     <div class="collabCode">${esc(_collab.code)}</div>
     <p class="sub" style="word-break:break-all;text-align:center">${esc(url)}</p>
     <div class="actions"><button class="btn ghost" id="collabCopy">Copier le lien</button>
     <button class="btn ghost" id="collabQueue">Voir la file</button>
     <button class="btn" id="collabStop" style="background:#3a3a3c">Arrêter la session</button></div>
-    <h3 style="margin-top:18px">Activité des invités</h3>
-    <div id="collabLog">${_collab.log.length?_collab.log.slice(0,20).map((l,i)=>
-      `<div class="sugRow"><span class="grow"><b>${esc(l.text)}</b></span>
-       ${l.guestId&&!_collab.blocked.has(l.guestId)?`<button class="chip" data-collab-block="${esc(l.guestId)}">Bloquer</button>`:""}
-       ${l.guestId&&_collab.blocked.has(l.guestId)?'<span class="autoBadge">Bloqué</span>':""}</div>`).join("")
-      :'<p class="empty">Personne pour l\'instant. Montre le QR code à tes potes.</p>'}</div>`);
+    <div id="collabLive"></div>
+    <p class="sub" style="margin-top:14px">Bloquer un invité retire aussi ses titres en attente de la file. Relais publics gratuits : si tous tombent en même temps que le wifi, les téléphones gardent leurs ajouts et réessaient pendant 10 minutes ; garde cette page ouverte.</p>`);
   try{
     const box=$("#collabQr");
     if(box)box.innerHTML=qrSvg(url).svg;
@@ -3303,69 +3785,162 @@ async function showCollab(keep){
   };
   $("#collabQueue").onclick=()=>{window._collabSheetOpen=false;showQueue()};
   $("#collabStop").onclick=()=>{collabStop();window._collabSheetOpen=false;closeSheet()};
-  $("#sheet").querySelectorAll("[data-collab-block]").forEach(b=>b.onclick=()=>{
-    _collab.blocked.add(b.dataset.collabBlock);
-    store.set("collabBlocked",[..._collab.blocked]);
-    toast("Invité bloqué pour cette session.");showCollab(true);
-  });
+  updateCollabLive();
 }
 /* Page invité : ?join=CODE, aucun compte, recherche catalogue libre,
-   envoi titre + artiste à l'hôte qui résout sur Spotify. */
+   envoi titre + artiste à l'hôte qui résout sur Spotify. Chaque ajout
+   reste dans une boîte d'envoi locale et est réessayé avec le même
+   identifiant jusqu'à confirmation du lecteur : coupure de wifi ou
+   rechargement de la page ne perdent pas le titre et ne le doublent pas. */
 async function guestMode(code){
   document.body.classList.add("guest");
   $("#dock").style.display="none";$("#dotsBtn").style.display="none";
   let guestId=store.get("guestId","");
   if(!guestId){guestId="g"+Math.random().toString(36).slice(2,12);store.set("guestId",guestId)}
   app.innerHTML=`<div class="guestHead"><h1>Ajoute un titre</h1>
-    <p class="sub">Session <b>${esc(code)}</b> · pas de compte, tu cherches, ça part dans la file de ton pote.</p></div>
+    <p class="sub">Session <b>${esc(code)}</b> · pas de compte, tu cherches, ça part dans la file de ton pote. L'hôte valide chaque titre avant la file, tu seras prévenu. Limite : 2 titres proposés par minute, si tu vas trop vite ton titre partira tout seul après l'attente.</p></div>
     <label class="sub" for="guestName">Ton prénom</label>
     <input type="text" id="guestName" placeholder="Prénom" value="${esc(store.get("guestName",""))}" autocomplete="name">
-    <input type="search" id="guestQ" placeholder="Chercher un titre ou un artiste…" autocomplete="off" style="margin-top:12px">
+    <input type="search" id="guestQ" placeholder="Chercher un titre ou un artiste…" autocomplete="off" enterkeyhint="search" style="margin-top:12px">
     <p class="sub" id="guestStatus">Connexion à la session…</p>
+    <div id="guestPending"></div>
     <div id="guestResults"></div>`;
-  let client=null;
   const status=m=>{const el=$("#guestStatus");if(el)el.textContent=m};
-  try{
-    client=await mqttConnect();
-    client.subscribe(collabTopic(code));
-    client.on("message",(topic,payload)=>{
-      try{
-        const msg=JSON.parse(payload.toString());
-        if(msg.type==="ack"&&msg.to===guestId)status(msg.text||(msg.ok?"Ajouté !":"Refusé."));
-        if(msg.type==="closed")status("La session est terminée.");
-      }catch(e){}
-    });
-    const name=()=>($("#guestName").value.trim()||"Invité").slice(0,24);
-    client.publish(collabTopic(code),JSON.stringify({type:"hello",guestId,name:name()}));
-    status("Connecté. Cherche un titre et touche + pour l'ajouter.");
-  }catch(e){status("Connexion à la session impossible, réessaie dans un moment.")}
-  let deb=null;
+  const nameOf=()=>($("#guestName").value.trim()||"Invité").slice(0,24);
+  /* Boîte d'envoi persistante, réessais jusqu'à confirmation. */
+  const outboxKey="guestOutbox_"+code;
+  let outbox=store.get(outboxKey,[]).filter(x=>x&&x.msgId&&Date.now()-x.created<10*60*1000);
+  const saveOutbox=()=>store.set(outboxKey,outbox);
+  const drawPending=()=>{
+    const box=$("#guestPending");if(!box)return;
+    box.innerHTML=outbox.length?`<p class="sub"><b>En attente de confirmation :</b> ${
+      outbox.map(x=>esc(x.title)).join(" · ")}</p>`:"";
+  };
+  saveOutbox();drawPending();
+  let client=null,online=false,brokerIdx=0,offlineSince=0,switching=false,closed=false;
+  const publish=msg=>{if(client)collabPublish(client,code,msg)};
+  const flushOutbox=()=>{
+    if(!online||closed)return;
+    for(const x of outbox){
+      if(x.nextRetry&&Date.now()<x.nextRetry)continue;
+      publish(x.msg);x.lastSent=Date.now();x.nextRetry=0}
+    saveOutbox();
+  };
+  const onMessage=msg=>{
+    if(msg.type==="ack"&&msg.to===guestId){
+      const i=outbox.findIndex(x=>x.msgId===msg.msgId);
+      if(msg.pending){
+        if(msg.retryAfter&&i>=0){outbox[i].nextRetry=Date.now()+msg.retryAfter*1000;
+          outbox[i].lastSent=Date.now();saveOutbox()}
+        status(msg.text||"Reçu, en attente de traitement…");return}
+      if(i>=0){outbox.splice(i,1);saveOutbox();drawPending()}
+      status(msg.text||(msg.ok?"Ajouté !":"Refusé."));
+    }
+    if(msg.type==="blocked"&&msg.to===guestId)
+      status("Tu es bloqué pour cette session, tes titres en attente ont été retirés.");
+    if(msg.type==="closed"){closed=true;outbox=[];saveOutbox();drawPending();
+      status("La session est terminée.")}
+  };
+  async function connectBroker(idx){
+    if(switching||closed)return;switching=true;brokerIdx=idx;
+    if(client){try{client.end(true)}catch(e){}client=null}
+    online=false;offlineSince=Date.now();
+    status("Connexion à la session…");
+    try{
+      client=await mqttClient(COLLAB_BROKERS[idx],
+        "lou-guest-"+code+"-"+guestId+"-"+collabTabId(),collabTopic(code),{
+        onMessage,
+        onState:on=>{
+          online=on;
+          if(on){offlineSince=0;
+            publish({type:"hello",guestId,name:nameOf()});
+            status(outbox.length?"Reconnecté, je renvoie tes titres en attente…"
+              :"Connecté. Cherche un titre et touche + pour l'ajouter.");
+            flushOutbox();
+          }else{
+            if(!offlineSince)offlineSince=Date.now();
+            status("Connexion perdue, je réessaie tout seul… Tes titres en attente sont gardés.");
+          }
+        }});
+    }catch(e){status("Connexion à la session impossible, je réessaie…")}
+    switching=false;
+  }
+  connectBroker(0);
+  /* Bascule de relais si celui-ci reste muet, réessai des ajouts sinon. */
+  setInterval(()=>{
+    if(closed)return;
+    const now=Date.now();
+    outbox=outbox.filter(x=>now-x.created<10*60*1000);
+    saveOutbox();drawPending();
+    if(!online&&offlineSince&&now-offlineSince>15000){
+      connectBroker((brokerIdx+1)%COLLAB_BROKERS.length);return;
+    }
+    if(online){
+      publish({type:"ping",guestId,name:nameOf()});
+      if(outbox.some(x=>now-(x.lastSent||0)>7000&&(!x.nextRetry||now>=x.nextRetry)))flushOutbox();
+    }
+  },7000);
+  let nameDeb=null;
+  $("#guestName").addEventListener("input",()=>{
+    clearTimeout(nameDeb);
+    nameDeb=setTimeout(()=>{store.set("guestName",nameOf());
+      if(online)publish({type:"hello",guestId,name:nameOf()})},600);
+  });
+  let deb=null,searchSeq=0,aborter=null;
+  const searchCache=new Map();
   $("#guestQ").addEventListener("input",e=>{
     clearTimeout(deb);
     const q=e.target.value.trim(),box=$("#guestResults");
     if(q.length<2){box.innerHTML="";return}
     deb=setTimeout(async()=>{
+      const seq=++searchSeq;
       box.innerHTML='<div class="spin"></div>';
       try{
-        const r=await fetch("https://itunes.apple.com/search?term="+encodeURIComponent(q)+
-          "&media=music&entity=song&limit=12&country=FR");
-        const d=await r.json();
-        const items=(d.results||[]).filter(x=>x.trackName);
+        let items=searchCache.get(collabNorm(q));
+        if(!items){
+          if(aborter)aborter.abort();
+          aborter=new AbortController();
+          const r=await fetch("https://itunes.apple.com/search?term="+encodeURIComponent(q)+
+            "&media=music&entity=song&limit=10&country=FR",{signal:aborter.signal});
+          const d=await r.json();
+          items=(d.results||[]).filter(x=>x.trackName);
+          searchCache.set(collabNorm(q),items);
+        }
+        if(seq!==searchSeq)return;
         box.innerHTML=items.length?items.map((x,i)=>
-          `<div class="sugRow"><img src="${esc(x.artworkUrl100||"")}" alt="" style="width:48px;height:48px;border-radius:9px">
+          `<div class="sugRow"><img src="${esc((x.artworkUrl100||"").replace("100x100","60x60"))}" alt="" loading="lazy" decoding="async" style="width:48px;height:48px;border-radius:9px">
            <span class="grow"><b>${esc(x.trackName)}</b><span>${esc(x.artistName||"")}</span></span>
            <button class="add" data-guest-add="${i}" aria-label="Ajouter à la file">${icon("plus")}</button></div>`).join("")
           :'<p class="empty">Rien trouvé, essaie autrement.</p>';
         box.querySelectorAll("[data-guest-add]").forEach(b=>b.onclick=()=>{
-          const x=items[+b.dataset.guestAdd];if(!x||!client)return;
-          const name=($("#guestName").value.trim()||"Invité").slice(0,24);
-          store.set("guestName",name);
-          client.publish(collabTopic(code),JSON.stringify({type:"add",guestId,name,
-            msgId:guestId+"-"+Date.now(),title:x.trackName,artist:x.artistName||""}));
-          status("Envoyé : "+x.trackName+" — en attente du lecteur…");
+          const x=items[+b.dataset.guestAdd];if(!x)return;
+          if(closed){status("La session est terminée.");return}
+          if(outbox.some(o=>collabNorm(o.title)===collabNorm(x.trackName)
+              &&collabNorm(o.artist)===collabNorm(x.artistName||""))){
+            status("Déjà envoyé, en attente de confirmation : "+x.trackName);return;
+          }
+          if(outbox.length>=COLLAB_PER_GUEST){
+            status("Tu as déjà "+COLLAB_PER_GUEST+" titres en attente de confirmation, attends qu'ils entrent dans la file.");return;
+          }
+          const name=nameOf();store.set("guestName",name);
+          const msgId=guestId+"-"+(crypto.randomUUID?crypto.randomUUID()
+            :Date.now().toString(36)+Math.random().toString(36).slice(2,10));
+          const msg={type:"add",guestId,name,msgId,
+            title:x.trackName,artist:x.artistName||""};
+          outbox.push({msgId,msg,title:x.trackName,artist:x.artistName||"",
+            created:Date.now(),lastSent:0});
+          saveOutbox();drawPending();
+          b.disabled=true;setTimeout(()=>{b.disabled=false},1500);
+          if(online){publish(msg);outbox[outbox.length-1].lastSent=Date.now();saveOutbox();
+            status("Envoyé : "+x.trackName+" — en attente de confirmation du lecteur…")}
+          else status("Pas de connexion pour l'instant : « "+x.trackName+
+            " » est gardé et partira tout seul dès que ça revient.");
         });
-      }catch(err){box.innerHTML='<p class="empty">Recherche impossible pour l\'instant.</p>'}
-    },380);
+      }catch(err){
+        if(err&&err.name==="AbortError")return;
+        if(seq===searchSeq)box.innerHTML='<p class="empty">Recherche impossible pour l\'instant.</p>';
+      }
+    },450);
   });
 }
 
@@ -3444,13 +4019,18 @@ addEventListener("pagehide",pauseOnFullClose);
 
 /* ---------- Démarrage ---------- */
 (async()=>{
-  try{sessionStorage.removeItem("lm_refreshing")}catch(e){}
+  let wasRefreshing=false;
+  try{wasRefreshing=sessionStorage.getItem("lm_refreshing")==="1";
+    sessionStorage.removeItem("lm_refreshing")}catch(e){}
   const joinCode=new URLSearchParams(location.search).get("join");
   if(joinCode){guestMode(joinCode.toUpperCase().slice(0,12));return}
   initMediaSession();
   await handleCallback();
-  if(connected()){initPlayer();pollPlayback()}
+  if(connected()){loadSpotifySdk();initPlayer();pollPlayback()}
   show("home");
+  if(wasRefreshing&&connected()&&collabSaved()){
+    collabStart(true).then(sess=>{if(sess)toast("Session collaborative reprise : "+sess.code)}).catch(()=>{});
+  }
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(()=>{});
 })();
 </script>
