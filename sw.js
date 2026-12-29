@@ -1,4 +1,4 @@
-const CACHE = "lecteur-musique-v26";
+const CACHE = "lecteur-musique-v27";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon.svg",
   "apple-touch-icon.png", "icon-192.png", "icon-512.png", "favicon-32.png"];
 
@@ -32,3 +32,5 @@ self.addEventListener("fetch", (e) => {
       .catch(() => caches.match(e.request))
   );
 });
+
+self.addEventListener("message",(e)=>{if(e.data&&e.data.type==="SKIP_WAITING")self.skipWaiting()});
