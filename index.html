@@ -492,9 +492,11 @@ html,body{overscroll-behavior-y:none}
 #nowScene,#nowArtWrap,#nowArt{touch-action:none}
 #now input[type=range]{touch-action:auto}
 .quickItem{position:relative;display:flex}
-.quickItem>button:first-child{flex:1}
-.quickPlay{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.4);z-index:2}
-.quickPlay svg.ic{width:19px;height:19px}
+.quickItem>button:first-child{flex:1;padding-right:62px}
+.quickPlay{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:rgba(255,255,255,.94);color:#151517;border:1px solid rgba(255,255,255,.65);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.9);z-index:2;transition:transform .16s ease,background .16s ease;-webkit-tap-highlight-color:transparent}
+.quickPlay svg.ic{width:17px;height:17px;margin-left:2px}
+.quickPlay:active{transform:translateY(-50%) scale(.9);background:#fff}
+.quickPlay:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .radioBadge{display:inline-flex;align-items:center;gap:7px;background:rgba(250,45,72,.18);border:1px solid rgba(250,45,72,.45);color:#ffb3bc;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
 .collabCode{font-size:34px;font-weight:900;letter-spacing:.18em;text-align:center;margin:10px 0}
 #collabQr{display:flex;justify-content:center;margin:12px 0}
@@ -635,7 +637,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v37";
+const APP_VERSION="v38";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
