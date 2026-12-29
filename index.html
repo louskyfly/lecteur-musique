@@ -456,6 +456,23 @@ nav button i svg.ic{width:25px;height:25px}
   main{padding-bottom:96px}
   body.has-mini main{padding-bottom:96px}
 }
+
+/* Audit mobile 29 déc. : corrections graphiques sûres */
+@media(max-width:700px){
+  .detailHead{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+  .quick button span{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
+  #miniPrev{display:none}
+  body:not(.has-mini) #toast{bottom:calc(104px + env(safe-area-inset-bottom))}
+  #now .edgeLights{z-index:1}
+  .partyBtn{white-space:nowrap}
+  #partyReset{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #plMenu{flex:0 0 54px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  main{padding-bottom:158px}
+  body.has-mini main{padding-bottom:158px}
+  body:not(.has-mini) main{padding-bottom:96px}
+}
 #pullRefresh{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:200;background:rgba(28,28,32,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
 </style>
 </head>
@@ -590,7 +607,7 @@ nav button i svg.ic{width:25px;height:25px}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v32";
+const APP_VERSION="v33";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1606,7 +1623,7 @@ function viewSettings(){
   <div class="actions"><button class="btn green" id="refreshApp">Actualiser l'app</button><button class="btn ghost" id="settingsParty">${icon("party")} Mode soirée</button></div>
   <p class="sub">Version ${APP_VERSION}. « Actualiser l'app » recharge la dernière version sans te déconnecter de Spotify et sans perdre tes réglages ni tes épingles. Sur l'accueil ou la bibliothèque, tu peux aussi tirer la page vers le bas pour actualiser. Sur téléphone : Android, Chrome, menu ⋮ puis « Installer l'application » ; iPhone, Safari, Partager puis « Sur l'écran d'accueil ».</p>
   <h2>Fermeture du lecteur</h2>
-  <div class="card banner">Mettre la musique en pause quand tu fermes <b>entièrement</b> le lecteur. Verrouiller l'iPad, changer d'app ou mettre le lecteur en arrière-plan ne coupe rien : la musique continue écran éteint comme avant. Honnêtement : si iOS tue la page d'un coup, il peut ne pas laisser partir la demande de pause ; le lecteur envoie l'appel le plus fiable possible au moment de la fermeture, mais Apple ne le garantit pas à 100 %.</div>
+  <div class="card banner">Mettre la musique en pause quand tu fermes <b>entièrement</b> le lecteur. Verrouiller l'écran, changer d'app ou mettre le lecteur en arrière-plan ne coupe rien : la musique continue écran éteint comme avant. Honnêtement : si iOS tue la page d'un coup, il peut ne pas laisser partir la demande de pause ; le lecteur envoie l'appel le plus fiable possible au moment de la fermeture, mais Apple ne le garantit pas à 100 %.</div>
   <div class="chips" id="closeChips">
     <button class="chip ${S.pauseOnClose?"on":""}" data-close="on">Pause à la fermeture complète</button>
     <button class="chip ${!S.pauseOnClose?"on":""}" data-close="off">Continuer après fermeture</button>
@@ -1638,9 +1655,9 @@ function viewSettings(){
     <button class="chip ${!S.autoQueue?"on":""}" data-auto="off">Désactivé</button>
   </div>
   <h2>Écran verrouillé</h2>
-  <div class="card banner">Si la musique joue <b>dans cette page</b> (Premium), titre, pochette et contrôles apparaissent sur l'écran verrouillé Apple. Si elle part sur ton téléphone via Spotify Connect, c'est le téléphone qui les affiche, pas l'iPad. Test : lance un titre ici, attends qu'il joue, verrouille l'iPad, regarde l'écran. Si le widget affiche « Spotify Embedded Player » sans pochette, c'est la session générique du lecteur Spotify intégré qui a pris le dessus : le lecteur réaffirme titre et pochette tout seul en quelques secondes, y compris en pause : la pochette doit rester affichée quand tu mets pause. Et si toucher le widget t'envoie vers ton app de table de mixage, c'est iOS qui associe le widget à l'app DJ/Spotify qui a créé cette session : aucune page web ne peut forcer iOS à ouvrir le lecteur à la place, mais avec nos métadonnées affichées, le widget appartient à cette page et le déverrouillage y revient.</div>
+  <div class="card banner">Si la musique joue <b>dans cette page</b> (Premium), titre, pochette et contrôles apparaissent sur l'écran verrouillé Apple. Si elle part sur ton téléphone via Spotify Connect, c'est cet appareil qui les affiche. Test : lance un titre ici, attends qu'il joue, verrouille l'écran, regarde. Si le widget affiche « Spotify Embedded Player » sans pochette, c'est la session générique du lecteur Spotify intégré qui a pris le dessus : le lecteur réaffirme titre et pochette tout seul en quelques secondes, y compris en pause : la pochette doit rester affichée quand tu mets pause. Et si toucher le widget t'envoie vers ton app de table de mixage, c'est iOS qui associe le widget à l'app DJ/Spotify qui a créé cette session : aucune page web ne peut forcer iOS à ouvrir le lecteur à la place, mais avec nos métadonnées affichées, le widget appartient à cette page et le déverrouillage y revient.</div>
   <div class="card banner">Écran éteint : le lecteur garde la session audio et reprend tout seul si iOS coupe en arrière-plan, mais une page web n'a pas les droits d'une vraie app, Apple peut quand même suspendre Spotify après un moment. Si ça coupe encore, le contournement fiable : lance la musique sur ton téléphone ou l'Echo Dot avec le bouton Appareils, elle continuera écran éteint et tu la contrôles depuis ici.</div>
-  <div class="card banner"><b>Raccourci écran d'accueil.</b> Si ton raccourci ouvre une autre page (par exemple une activité de classe), supprime-le, ouvre <b>louskyfly.github.io/lecteur-musique</b> dans Safari, puis Partager, « Sur l'écran d'accueil ». Le nouveau raccourci aura l'icône blanche à note noire et ouvrira ce lecteur.</div>
+  <div class="card banner"><b>Raccourci écran d'accueil.</b> Si ton raccourci ouvre une autre page (par exemple une activité de classe), supprime-le, ouvre <b>louskyfly.github.io/lecteur-musique</b> dans Safari, puis Partager, « Sur l'écran d'accueil ». Le nouveau raccourci aura l'icône rouge à note blanche et ouvrira ce lecteur.</div>
   <h2>Limites honnêtes</h2>
   <div class="card banner">L'API publique Spotify ne donne pas : les paroles, la radio et le DJ IA, les téléchargements hors ligne, ni les podcasts complets. Rien de tout ça n'est simulé ici.</div>`;
   const cid=$("#cid");cid.addEventListener("change",()=>{S.clientId=cid.value.trim();store.set("clientId",S.clientId);toast("Client ID enregistré sur cet appareil.")});
