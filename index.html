@@ -320,15 +320,15 @@ nav button i svg.ic{width:25px;height:25px}
    de segments de chaque côté de la pochette, halo doux. */
 .partyArtWrap{display:flex;align-items:stretch;justify-content:center;gap:16px}
 #partyArt{flex:none;width:min(76%,42vh,340px)}
-.partyLightBar{flex:none;width:11px;display:flex;flex-direction:column-reverse;gap:3px;padding:4px 0;filter:drop-shadow(0 0 10px var(--plGlow,rgba(168,85,247,.55)))}
-.partyLightBar i{flex:1;border-radius:3px;background:#a855f7;opacity:.08;will-change:opacity}
-#party.lightsOff .partyLightBar{display:none}
+.lightBar{flex:none;width:11px;display:flex;flex-direction:column-reverse;gap:3px;padding:4px 0;filter:drop-shadow(0 0 10px var(--plGlow,rgba(168,85,247,.55)))}
+.lightBar i{flex:1;border-radius:3px;background:#a855f7;opacity:.08;will-change:opacity}
+#party.lightsOff .lightBar,#now.lightsOff .lightBar{display:none}
 #party.lightsOff #partyArt{width:min(100%,42vh,340px)}
-#partyLightsBtn{margin:10px auto 0;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:rgba(28,28,34,.55);border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:14px}
-#partyLightsBtn .dot{width:10px;height:10px;border-radius:50%;background:var(--plDot,#a855f7);box-shadow:0 0 8px var(--plDot,#a855f7)}
-#partyLightsPanel{display:none;margin:10px auto 0;max-width:380px;padding:14px 16px;border-radius:20px;background:rgba(20,20,27,.72);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.16);text-align:left}
-#partyLightsPanel.open{display:block}
-#partyLightsPanel h4{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.72)}
+#partyLightsBtn,#nowLightsBtn{margin:10px auto 0;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:rgba(28,28,34,.55);border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:14px}
+#partyLightsBtn .dot,#nowLightsBtn .dot{width:10px;height:10px;border-radius:50%;background:var(--plDot,#a855f7);box-shadow:0 0 8px var(--plDot,#a855f7)}
+.plPanel{display:none;margin:10px auto 0;max-width:380px;padding:14px 16px;border-radius:20px;background:rgba(20,20,27,.72);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.16);text-align:left}
+.plPanel.open{display:block}
+.plPanel h4{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.72)}
 .plRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font-size:15px;font-weight:600}
 .plSwitch{flex:none;width:52px;height:32px;border-radius:999px;background:rgba(255,255,255,.22);position:relative;transition:background .2s}
 .plSwitch i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s}
@@ -337,9 +337,32 @@ nav button i svg.ic{width:25px;height:25px}
 .plColor{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}
 .plColor.sel{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.45),0 0 14px rgba(255,255,255,.35)}
 .plColorLabel{font-size:13px;color:rgba(255,255,255,.72);margin:6px 0 0}
-#plIntensity{flex:1;accent-color:#fff}
+.plIntensity{flex:1;accent-color:#fff}
 .plNote{font-size:12.5px;line-height:1.45;color:rgba(255,255,255,.6);margin:10px 0 0}
-@media(max-width:640px){.partyArtWrap{gap:10px}.partyLightBar{width:8px;gap:2px}}
+/* Styles de barres lumineuses, mode normal et soirée */
+#nowArtWrap{gap:14px}
+#now:not(.lightsOff) #nowArt{max-width:calc(100% - 64px)}
+#nowLightsBtn{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;z-index:6;margin:0}
+#nowLightsPanel{position:absolute;left:14px;top:calc(64px + env(safe-area-inset-top));z-index:7;width:min(380px,calc(100% - 28px));max-height:72vh;overflow:auto;margin:0}
+.plStyles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:4px 0 2px}
+.plStyle{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:13.5px;text-align:left}
+.plStyle.sel{border-color:#fff;background:rgba(255,255,255,.18)}
+.plPrev{display:flex;align-items:flex-end;gap:2px;height:22px;flex:none}
+.plPrev i{display:block;width:3px;border-radius:2px;background:var(--plDot,#a855f7)}
+[data-pl-style="vague"] .lightBar{width:4px;gap:2px}
+[data-pl-style="vague"] .lightBar i{border-radius:99px}
+[data-pl-style="epais"] .lightBar{width:20px;gap:5px}
+[data-pl-style="epais"] .lightBar i{border-radius:6px}
+[data-pl-style="pluie"] .lightBar{width:6px;gap:4px}
+[data-pl-style="pluie"] .lightBar i{border-radius:99px}
+[data-pl-style="halo"] .lightBar{width:9px;gap:1px;filter:drop-shadow(0 0 18px var(--plGlow,rgba(168,85,247,.7))) blur(.4px)}
+[data-pl-style="halo"] .lightBar i{border-radius:99px}
+[data-pl-style="spectre"] .lightBar{width:13px;gap:2px}
+[data-pl-style="neon"] .lightBar{width:7px;gap:0}
+[data-pl-style="neon"] .lightBar i{border-radius:0}
+@media(max-width:640px){[data-pl-style="epais"] .lightBar{width:15px}[data-pl-style="vague"] .lightBar{width:3px}}
+
+@media(max-width:640px){.partyArtWrap{gap:10px}.lightBar{width:8px;gap:2px}}
 #btnParty{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:5;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(28,28,34,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.2);color:#fff}
 #btnParty svg.ic{width:21px;height:21px}
 
@@ -412,11 +435,13 @@ nav button i svg.ic{width:25px;height:25px}
 
 <section id="now" aria-label="Lecture en cours">
   <button id="btnParty" aria-label="Mode soirée" title="Mode soirée"><svg class="ic"><use href="#i-party"/></svg></button>
+  <button id="nowLightsBtn" aria-expanded="false"><span class="dot"></span>Barres</button>
+  <div id="nowLightsPanel" class="plPanel" aria-label="Réglages des barres lumineuses"></div>
   <div id="nowScene">
     <div id="nowBg"></div>
     <div id="nowSceneIn">
       <div class="grab"></div>
-      <div id="nowArtWrap"><img id="nowArt" alt="Pochette"></div>
+      <div id="nowArtWrap"><div class="lightBar" id="nowLightL" aria-hidden="true"></div><img id="nowArt" alt="Pochette"><div class="lightBar" id="nowLightR" aria-hidden="true"></div></div>
       <div id="nowTitle">—</div>
       <p id="nowArtist">—</p>
     </div>
@@ -451,9 +476,9 @@ nav button i svg.ic{width:25px;height:25px}
   <div id="partyPanels">
   <section class="pPanel" id="partyLeft" aria-label="Lecture">
     <div class="partyArtWrap">
-      <div class="partyLightBar" id="partyLightL" aria-hidden="true"></div>
+      <div class="lightBar" id="partyLightL" aria-hidden="true"></div>
       <img id="partyArt" alt="Pochette">
-      <div class="partyLightBar" id="partyLightR" aria-hidden="true"></div>
+      <div class="lightBar" id="partyLightR" aria-hidden="true"></div>
     </div>
     <div id="partyTitle">—</div>
     <p id="partyArtist">—</p>
@@ -464,14 +489,7 @@ nav button i svg.ic{width:25px;height:25px}
       <button id="partyNext" aria-label="Suivant"><svg class="ic"><use href="#i-next"/></svg></button>
     </div>
     <button id="partyLightsBtn" aria-expanded="false"><span class="dot"></span>Barres lumineuses</button>
-    <div id="partyLightsPanel" aria-label="Réglages des barres lumineuses">
-      <h4>Barres lumineuses</h4>
-      <div class="plRow"><span>Activées</span><button class="plSwitch on" id="plToggle" role="switch" aria-checked="true" aria-label="Activer les barres lumineuses"><i></i></button></div>
-      <div class="plColors" id="plColors"></div>
-      <p class="plColorLabel" id="plColorLabel"></p>
-      <div class="plRow"><span>Intensité</span><input type="range" id="plIntensity" min="10" max="100" step="5" aria-label="Intensité des barres lumineuses"></div>
-      <p class="plNote">Pulsation simulée calée sur la lecture : Spotify ne donne pas l'audio à analyser dans la page.</p>
-    </div>
+    <div id="partyLightsPanel" class="plPanel" aria-label="Réglages des barres lumineuses"></div>
   </section>
   <div id="partyDivider" role="separator" aria-label="Glisser pour déplacer les volets"><i></i></div>
   <section class="pPanel" id="partyRight" aria-label="File et recherche">
@@ -909,7 +927,7 @@ function setTrack(t){
   }
   const u=imgOf(t,640);
   const _oldScene={src:$("#nowArt").getAttribute("src")||"",title:$("#nowTitle").textContent,artist:$("#nowArtist").textContent,bg:$("#nowBg").style.backgroundImage};
-  if(u){$("#bgBlur").style.backgroundImage=`url("${u}")`;$("#nowBg").style.backgroundImage=`url("${u}")`;
+  if(u){$("#bgBlur").style.backgroundImage=`url("${u}")`;$("#nowBg").style.backgroundImage=`url("${u}")`;plCoverColor(u,t.id);
     if(changed)slideArt(_slideDir,u,_oldScene);else $("#nowArt").src=u;
     $("#miniArt").src=imgOf(t,300)||u;$("#miniArt").style.display=""}
   else{$("#nowArt").removeAttribute("src");$("#miniArt").style.display="none"}
@@ -2011,7 +2029,7 @@ document.addEventListener("click",e=>{
   else if(el.dataset.libtab){S.libTab=el.dataset.libtab;viewLibrary()}
   else if(el.dataset.searchtab){S.searchTab=el.dataset.searchtab;const q=$("#q")?$("#q").value:"";viewSearch();if(q){$("#q").value=q;doSearch(q)}}
 });
-$("#miniOpen").onclick=()=>$("#now").classList.add("open");
+$("#miniOpen").onclick=()=>{$("#now").classList.add("open");plStartLoop()};
 $("#miniPlay").onclick=()=>ctl("toggle");$("#miniNext").onclick=()=>ctl("next");$("#miniPrev").onclick=()=>ctl("prev");
 $("#btnPlay").onclick=()=>ctl("toggle");$("#btnNext").onclick=()=>ctl("next");$("#btnPrev").onclick=()=>ctl("prev");
 $("#btnShuffle").onclick=()=>setShuffle(!(S.demo.on?S.demo.shuffle:S.pb.shuffle));
@@ -2280,7 +2298,17 @@ const PL_COLORS=[
   {id:"bleu",label:"Bleu",h:222,css:"#3b82f6"},
   {id:"blanc",label:"Blanc",h:null,css:"#f8fafc"}
 ];
-const plState=Object.assign({on:true,color:"cover",intensity:.8},store.get("partyLights",{}));
+const PL_STYLES=[
+  {id:"jbl",label:"JBL segments",prev:[6,12,18,22,14]},
+  {id:"vague",label:"Vague fine",prev:[8,16,22,16,8]},
+  {id:"epais",label:"Segments épais",prev:[10,18,22,12]},
+  {id:"pluie",label:"Pluie de lumière",prev:[22,8,16,6,20]},
+  {id:"halo",label:"Halo respirant",prev:[14,18,20,18,14]},
+  {id:"spectre",label:"Spectre symétrique",prev:[6,14,22,14,6]},
+  {id:"neon",label:"Néon continu",prev:[22,22,22,22]}
+];
+const plState=Object.assign({on:true,onNormal:true,style:"jbl",color:"cover",intensity:.8},store.get("partyLights",{}));
+if(!PL_STYLES.some(x=>x.id===plState.style))plState.style="jbl";
 let _plEnergy=0,_plRaf=0,_plCoverHue=272,_plCoverFor=null;
 function plSave(){store.set("partyLights",plState)}
 /* Niveau simulé 0..1 : battement ~122 BPM + ondulations, jamais présenté
@@ -2299,25 +2327,30 @@ function plHue(){
 function plPaintSegments(){
   const c=PL_COLORS.find(x=>x.id===plState.color)||PL_COLORS[0];
   const hue=plHue();
-  document.querySelectorAll(".partyLightBar i").forEach((el,i)=>{
+  document.querySelectorAll(".lightBar i").forEach((el,i)=>{
     const k=i%PL_SEGMENTS, f=k/(PL_SEGMENTS-1);
     if(c.id==="rainbow")el.style.background=`hsl(${Math.round(f*300)},95%,62%)`;
     else if(hue===null)el.style.background=`hsl(0,0%,${72+Math.round(f*26)}%)`;
     else el.style.background=`hsl(${Math.round((hue+f*36)%360)},92%,${52+Math.round(f*16)}%)`;
   });
   const dot=c.id==="rainbow"?"#f59e0b":hue===null?"#f8fafc":`hsl(${Math.round(hue)},92%,62%)`;
-  $("#party").style.setProperty("--plDot",dot);
-  $("#party").style.setProperty("--plGlow",hue===null?"rgba(248,250,252,.5)":`hsla(${Math.round(hue)},92%,62%,.55)`);
-  $("#plColorLabel").textContent=c.label;
+  ["#party","#now"].forEach(sel=>{$(sel).style.setProperty("--plDot",dot);
+    $(sel).style.setProperty("--plGlow",hue===null?"rgba(248,250,252,.5)":`hsla(${Math.round(hue)},92%,62%,.55)`);});
+  document.querySelectorAll(".plColorLabel").forEach(el=>el.textContent=c.label);
   document.querySelectorAll(".plColor").forEach(b=>b.classList.toggle("sel",b.dataset.plColor===plState.color));
 }
+function plVisible(){return (_partyOn&&plState.on)||($("#now").classList.contains("open")&&plState.onNormal)}
 function plApplySettings(){
   $("#party").classList.toggle("lightsOff",!plState.on);
-  const tg=$("#plToggle");tg.classList.toggle("on",plState.on);tg.setAttribute("aria-checked",String(plState.on));
-  $("#plIntensity").value=Math.round(plState.intensity*100);
-  document.querySelectorAll(".partyLightBar").forEach(b=>b.style.opacity=String(.35+.65*plState.intensity));
+  $("#now").classList.toggle("lightsOff",!plState.onNormal);
+  ["#party","#now"].forEach(sel=>$(sel).dataset.plStyle=plState.style);
+  document.querySelectorAll(".plToggleParty").forEach(tg=>{tg.classList.toggle("on",plState.on);tg.setAttribute("aria-checked",String(plState.on))});
+  document.querySelectorAll(".plToggleNormal").forEach(tg=>{tg.classList.toggle("on",plState.onNormal);tg.setAttribute("aria-checked",String(plState.onNormal))});
+  document.querySelectorAll(".plIntensity").forEach(el=>el.value=Math.round(plState.intensity*100));
+  document.querySelectorAll(".plStyle").forEach(b=>b.classList.toggle("sel",b.dataset.plStyle===plState.style));
+  document.querySelectorAll(".lightBar").forEach(b=>b.style.opacity=String(.35+.65*plState.intensity));
   plPaintSegments();plSave();
-  if(plState.on&&_partyOn)plStartLoop();else plStopLoop();
+  if(plVisible())plStartLoop();else plStopLoop();
 }
 /* Couleur dominante de la pochette : moyenne des pixels saturés.
    Échec CORS ou image absente = teinte précédente conservée. */
@@ -2344,41 +2377,59 @@ function plCoverColor(url,trackId){
   };
   img.src=url;
 }
+function plSegOpacity(style,i,n,level,t,side,playing){
+  const f=(i+1)/n;
+  if(!playing)return style==="halo"?.32+.18*Math.sin(t*1.4+side):.08+.1*level;
+  switch(style){
+    case "vague":{const c=.5+.42*Math.sin(t*2.6+side*2.4);const d=Math.abs(f-c);return .06+.94*Math.exp(-d*d*22)*(.45+.55*level)}
+    case "epais":{const pair=Math.floor(i/2),pf=(pair+1)/Math.ceil(n/2);const lit=Math.max(0,Math.min(1,(level-pf)*6+1));return .07+.93*lit}
+    case "pluie":{const head=1-((t*.55+side*.37)%1);const d=head-f;const drop=d>-.04&&d<.3?Math.exp(-Math.max(0,d)*9):0;return .05+.95*drop*(.4+.6*level)}
+    case "halo":return Math.min(1,.3+.55*level+.18*Math.sin(t*2.2+f*3+side*1.7))
+    case "spectre":{const c=Math.abs(f-.5)*2;const lit=Math.max(0,Math.min(1,(level-c)*5+1));return .07+.93*lit*lit}
+    case "neon":{const lit=Math.max(0,Math.min(1,(level-f)*9+1));const tip=Math.exp(-Math.pow(f-level,2)*160);return Math.min(1,.1+.75*lit+.45*tip)}
+    default:{const lit=Math.max(0,Math.min(1,(level-f)*7+1));return .07+.93*lit*lit}
+  }
+}
 function plFrame(now){
   _plRaf=0;
-  if(!_partyOn||!plState.on||document.hidden)return;
+  if(!plVisible()||document.hidden)return;
   const playing=S.demo.on?S.demo.playing:S.pb.playing;
   const t=now/1000;
   const target=playing?1:0;
-  _plEnergy+=(target-_plEnergy)*.045; /* montée/descente douce, pause calmée */
+  _plEnergy+=(target-_plEnergy)*.045;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  ["#partyLightL","#partyLightR"].forEach((sel,side)=>{
+  [["#partyLightL",0],["#partyLightR",1],["#nowLightL",0],["#nowLightR",1]].forEach(([sel,side])=>{
     const level=reduced?.35:partyLightLevel(t,side,playing,plState.intensity)*(.25+.75*_plEnergy)+.06*(1-_plEnergy);
     const segs=$(sel).children;
-    for(let i=0;i<segs.length;i++){
-      const f=(i+1)/segs.length;
-      const lit=Math.max(0,Math.min(1,(level-f)*7+1));
-      segs[i].style.opacity=String(.07+.93*lit*lit);
-    }
+    for(let i=0;i<segs.length;i++)
+      segs[i].style.opacity=String(plSegOpacity(plState.style,i,segs.length,level,t,side,playing));
   });
   _plRaf=requestAnimationFrame(plFrame);
 }
-function plStartLoop(){if(!_plRaf&&_partyOn&&plState.on&&!document.hidden)_plRaf=requestAnimationFrame(plFrame)}
+function plStartLoop(){if(!_plRaf&&plVisible()&&!document.hidden)_plRaf=requestAnimationFrame(plFrame)}
 function plStopLoop(){if(_plRaf)cancelAnimationFrame(_plRaf);_plRaf=0}
 (function plInit(){
-  ["#partyLightL","#partyLightR"].forEach(sel=>{
+  ["#partyLightL","#partyLightR","#nowLightL","#nowLightR"].forEach(sel=>{
     $(sel).innerHTML="<i></i>".repeat(PL_SEGMENTS);
   });
-  $("#plColors").innerHTML=PL_COLORS.map(c=>
-    `<button class="plColor" data-pl-color="${c.id}" style="background:${c.css}" aria-label="Couleur ${c.label}" title="${c.label}"></button>`).join("");
+  const panelHTML=`<h4>Barres lumineuses</h4>
+    <div class="plRow"><span>Mode normal</span><button class="plSwitch plToggleNormal" role="switch" aria-label="Barres en mode normal"><i></i></button></div>
+    <div class="plRow"><span>Mode soirée</span><button class="plSwitch plToggleParty" role="switch" aria-label="Barres en mode soirée"><i></i></button></div>
+    <div class="plStyles">${PL_STYLES.map(st=>`<button class="plStyle" data-pl-style="${st.id}"><span class="plPrev">${st.prev.map(h=>`<i style="height:${h}px"></i>`).join("")}</span>${st.label}</button>`).join("")}</div>
+    <div class="plColors">${PL_COLORS.map(c=>`<button class="plColor" data-pl-color="${c.id}" style="background:${c.css}" aria-label="Couleur ${c.label}" title="${c.label}"></button>`).join("")}</div>
+    <p class="plColorLabel"></p>
+    <div class="plRow"><span>Intensité</span><input type="range" class="plIntensity" min="10" max="100" step="5" aria-label="Intensité des barres lumineuses"></div>
+    <p class="plNote">Pulsation simulée calée sur la lecture : Spotify ne donne pas l'audio à analyser dans la page.</p>`;
+  ["#partyLightsPanel","#nowLightsPanel"].forEach(sel=>$(sel).innerHTML=panelHTML);
   document.querySelectorAll(".plColor").forEach(b=>b.onclick=()=>{plState.color=b.dataset.plColor;plApplySettings()});
-  $("#plToggle").onclick=()=>{plState.on=!plState.on;plApplySettings()};
-  $("#plIntensity").addEventListener("input",e=>{plState.intensity=(+e.target.value)/100;plApplySettings()});
-  $("#partyLightsBtn").onclick=()=>{
-    const p=$("#partyLightsPanel"),open=!p.classList.contains("open");
-    p.classList.toggle("open",open);
-    $("#partyLightsBtn").setAttribute("aria-expanded",String(open));
-  };
+  document.querySelectorAll(".plStyle").forEach(b=>b.onclick=()=>{plState.style=b.dataset.plStyle;plApplySettings()});
+  document.querySelectorAll(".plToggleParty").forEach(b=>b.onclick=()=>{plState.on=!plState.on;plApplySettings()});
+  document.querySelectorAll(".plToggleNormal").forEach(b=>b.onclick=()=>{plState.onNormal=!plState.onNormal;plApplySettings()});
+  document.querySelectorAll(".plIntensity").forEach(el=>el.addEventListener("input",e=>{plState.intensity=(+e.target.value)/100;plApplySettings()}));
+  [["#partyLightsBtn","#partyLightsPanel"],["#nowLightsBtn","#nowLightsPanel"]].forEach(([btn,panel])=>{
+    $(btn).onclick=e=>{e.stopPropagation();const p=$(panel),open=!p.classList.contains("open");
+      p.classList.toggle("open",open);$(btn).setAttribute("aria-expanded",String(open))};
+  });
   document.addEventListener("visibilitychange",()=>{if(document.hidden)plStopLoop();else plStartLoop()});
   plApplySettings();
 })();
@@ -2409,7 +2460,7 @@ async function partyOpen(){
   partyPlace();partyRender();plApplySettings();
   toast("Glisse le trait gris entre les volets pour les déplacer.");
 }
-function partyClose(){_partyOn=false;plStopLoop();$("#party").classList.remove("open")}
+function partyClose(){_partyOn=false;$("#party").classList.remove("open");plApplySettings()}
 $("#btnParty").onclick=partyOpen;
 $("#partyClose").onclick=partyClose;
 $("#partyReset").onclick=()=>{store.del("partySplit");partyPlace();partySearchExpand(false);toast("Disposition réinitialisée.")};
