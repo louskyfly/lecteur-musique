@@ -198,7 +198,7 @@ nav button i svg.ic{width:25px;height:25px}
 .homeGrid .tile:nth-child(n+9){display:none}
 .homeGrid.expanded .tile:nth-child(n+9){display:block}
 .homeGrid .tile.round img,.homeGrid .tile.round .ph{border-radius:50%}
-@media(max-width:560px){.homeGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.homeGrid .tile b{font-size:11.5px}.homeGrid .tile span{font-size:10.5px}}
+@media(max-width:560px){.homeGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}.homeGrid .tile b{font-size:13px}.homeGrid .tile span{font-size:11.5px}.homeGrid .tile:nth-child(n+10){display:none}.homeGrid.expanded .tile:nth-child(n+10){display:block}}
 @media(max-width:360px){.homeGrid{grid-template-columns:repeat(3,1fr)}}
 .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin:16px 0 6px}
 .quick button{display:flex;align-items:center;gap:11px;text-align:left;padding:11px;border-radius:15px;background:var(--glass);border:1px solid var(--line);font-weight:700;font-size:15px;min-height:64px}
@@ -250,7 +250,9 @@ nav button i svg.ic{width:25px;height:25px}
 .pQWrap .pQ{position:relative;background:rgba(24,24,30,.92)}
 .qRow.dragging{position:relative;z-index:3;box-shadow:0 14px 34px rgba(0,0,0,.55);border-radius:14px;opacity:.97}
 .devDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-left:6px;vertical-align:middle}
-#mini{touch-action:pan-y}
+#mini{touch-action:none}
+#miniArt{transition:transform .15s}
+.searchHist{margin-top:16px}.searchHistHead{display:flex;justify-content:space-between;align-items:center}.searchHistHead b{font-size:16px}.searchHistHead button{color:var(--acc);font-weight:700;padding:8px 2px;min-height:44px}.histRow{display:flex;width:100%;align-items:center;gap:12px;text-align:left;padding:12px 6px;min-height:48px;border-bottom:1px solid rgba(255,255,255,.08);font-size:16px}.histRow svg.ic{width:20px;height:20px;color:var(--mut)}#q{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:5}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* File soirée : ligne déplaçable/supprimable comme la file normale. */
 #partyQueueList.reordering .pQWrap{overflow:visible}
@@ -607,7 +609,7 @@ nav button i svg.ic{width:25px;height:25px}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v33";
+const APP_VERSION="v34";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1272,22 +1274,46 @@ async function viewLibrary(){setPageTint(S.libTab==="liked"&&!S.demo.on&&connect
     }
   }catch(e){shell(`<div class="card banner">${esc(e.message)}</div>`)}
 }
+function searchHistory(){try{return JSON.parse(localStorage.getItem("lm-search-history")||"[]")}catch(e){return[]}}
+function saveSearchHistory(q){
+  if(!q||q.length<2)return;
+  const h=searchHistory().filter(x=>x.toLowerCase()!==q.toLowerCase());
+  h.unshift(q);localStorage.setItem("lm-search-history",JSON.stringify(h.slice(0,12)));
+}
+function drawSearchHistory(){
+  const box=$("#results");if(!box)return;
+  const h=searchHistory();
+  if(!h.length){box.innerHTML=`<p class="empty">${S.demo.on?"Mode démo : la recherche réelle demande la connexion Spotify.":connected()?"Tape pour chercher dans tout Spotify.":"Connecte Spotify pour chercher."}</p>`;return}
+  box.innerHTML=`<div class="searchHist"><div class="searchHistHead"><b>Recherches récentes</b><button id="histClear">Effacer</button></div>${h.map(t=>`<button class="histRow" data-hist="${esc(t)}">${icon("search")}<span>${esc(t)}</span></button>`).join("")}</div>`;
+  $("#histClear").onclick=()=>{localStorage.removeItem("lm-search-history");drawSearchHistory()};
+  box.querySelectorAll("[data-hist]").forEach(b=>b.onclick=()=>{const q=$("#q");q.value=b.dataset.hist;doSearch(b.dataset.hist)});
+}
 function viewSearch(){
   app.innerHTML=`<h1>Recherche</h1>
-    <input type="search" id="q" placeholder="Titre, album, artiste, playlist…" autocomplete="off">
+    <input type="search" id="q" placeholder="Titre, album, artiste, playlist…" autocomplete="off" enterkeyhint="search">
     <div class="chips" style="margin-top:12px">${[["track","Titres"],["album","Albums"],["artist","Artistes"],["playlist","Playlists"]].map(([k,l])=>`<button class="chip ${S.searchTab===k?"on":""}" data-searchtab="${k}">${l}</button>`).join("")}</div>
-    <div id="results"><p class="empty">${S.demo.on?"Mode démo : la recherche réelle demande la connexion Spotify.":connected()?"Tape pour chercher dans tout Spotify.":"Connecte Spotify pour chercher."}</p></div>`;
-  let deb;$("#q").addEventListener("input",e=>{clearTimeout(deb);deb=setTimeout(()=>doSearch(e.target.value.trim()),380)});
+    <div id="results"></div>`;
+  drawSearchHistory();
+  let deb;$("#q").addEventListener("input",e=>{clearTimeout(deb);const v=e.target.value.trim();if(!v){drawSearchHistory();return}deb=setTimeout(()=>doSearch(v),380)});
+  $("#q").addEventListener("focus",()=>setTimeout(()=>$("#q")&&$("#q").scrollIntoView({block:"start",behavior:"smooth"}),250));
   $("#q").focus();
+}
+/* Clavier téléphone : les résultats restent au-dessus du clavier. */
+if(window.visualViewport){
+  const kb=()=>{const vv=visualViewport;const h=Math.max(0,innerHeight-vv.height-vv.offsetTop);
+    document.documentElement.style.setProperty("--kb",h+"px");
+    app.style.paddingBottom=h>80?(h+130)+"px":""};
+  visualViewport.addEventListener("resize",kb);visualViewport.addEventListener("scroll",kb);kb();
 }
 async function doSearch(q){
   const box=$("#results");if(!box)return;
-  if(!q){box.innerHTML="";return}
+  if(!q){drawSearchHistory();return}
   if(!connected()){box.innerHTML='<p class="empty">Connecte Spotify dans Réglages pour chercher.</p>';return}
   box.innerHTML='<div class="spin"></div>';
   try{
     const d=await api(`/search?q=${encodeURIComponent(q)}&type=${S.searchTab}&limit=10`);
     const key=S.searchTab+"s",items=(d[key]&&d[key].items||[]).filter(Boolean);
+    if(items.length)saveSearchHistory(q);
     if(S.searchTab==="track"){regTracks(items);box.innerHTML=items.map((t,i)=>trackRow(t,i,"search")).join("")||'<p class="empty">Rien trouvé.</p>'}
     else if(S.searchTab==="album")box.innerHTML=`<div class="grid">${items.map(a=>`<button class="tile" data-open-album="${esc(a.id)}">${artHTML(a)}<b>${esc(a.name)}</b><span>${esc(artistOf(a))}</span></button>`).join("")}</div>`;
     else if(S.searchTab==="artist")box.innerHTML=items.map(a=>`<button class="row" data-open-artist="${esc(a.id)}">${artHTML(a,100)}<span class="grow"><b>${esc(a.name)}</b><span>Artiste</span></span></button>`).join("");
@@ -2184,7 +2210,7 @@ document.addEventListener("click",e=>{
   else if(el.dataset.libtab){S.libTab=el.dataset.libtab;viewLibrary()}
   else if(el.dataset.searchtab){S.searchTab=el.dataset.searchtab;const q=$("#q")?$("#q").value:"";viewSearch();if(q){$("#q").value=q;doSearch(q)}}
 });
-$("#miniOpen").onclick=()=>{$("#now").classList.add("open");plStartLoop()};
+$("#miniOpen").onclick=()=>{if(Date.now()<(window._suppressClickUntil||0))return;$("#now").classList.add("open");plStartLoop()};
 $("#miniPlay").onclick=()=>ctl("toggle");$("#miniNext").onclick=()=>ctl("next");$("#miniPrev").onclick=()=>ctl("prev");
 $("#btnPlay").onclick=()=>ctl("toggle");$("#btnNext").onclick=()=>ctl("next");$("#btnPrev").onclick=()=>ctl("prev");
 $("#btnShuffle").onclick=()=>setShuffle(!(S.demo.on?S.demo.shuffle:S.pb.shuffle));
@@ -2306,18 +2332,38 @@ document.addEventListener("click",e=>{
   document.addEventListener("contextmenu",e=>{if(e.target.closest("[data-pin-id]"))e.preventDefault()});
 })();
 
-/* Glisser le mini-lecteur : titre suivant / précédent. */
+/* Glisser le mini-lecteur : gauche/droite = titre suivant/précédent,
+   haut = écran lecture en grand qui suit le doigt, pochette qui grandit. */
 (function(){
-  const mini=$("#mini");let x0=null,dx=0;
-  mini.addEventListener("pointerdown",e=>{if(e.target.closest(".ctl"))return;x0=e.clientX;dx=0},{passive:true});
+  const mini=$("#mini"),now=$("#now"),art=$("#miniArt");
+  let x0=null,y0=null,dx=0,dy=0,axis=null,t0=0;
+  mini.addEventListener("pointerdown",e=>{
+    if(e.target.closest(".ctl")||now.classList.contains("open"))return;
+    x0=e.clientX;y0=e.clientY;dx=0;dy=0;axis=null;t0=Date.now();
+  },{passive:true});
   mini.addEventListener("pointermove",e=>{
-    if(x0===null)return;dx=e.clientX-x0;
-    if(Math.abs(dx)>10){mini.style.transition="none";mini.style.transform=`translateX(${dx*.55}px)`}
+    if(x0===null)return;dx=e.clientX-x0;dy=y0-e.clientY;
+    if(!axis&&Math.hypot(dx,dy)>12)axis=Math.abs(dy)>Math.abs(dx)?"y":"x";
+    if(axis==="x"&&Math.abs(dx)>10){mini.style.transition="none";mini.style.transform=`translateX(${dx*.55}px)`}
+    if(axis==="y"&&dy>0){
+      now.style.transition="none";
+      now.style.transform=`translateY(${Math.max(0,innerHeight-dy)}px)`;
+      art.style.transform=`scale(${1+Math.min(.7,dy/260)})`;
+    }
   },{passive:true});
   const end=()=>{
-    if(x0===null)return;const d=dx;x0=null;dx=0;
+    if(x0===null)return;const d=dx,up=dy,ax=axis,dt=Math.max(1,Date.now()-t0);
+    x0=null;dx=0;dy=0;axis=null;
     mini.style.transition="transform .25s";mini.style.transform="";
-    if(Math.abs(d)>=60){window._suppressClickUntil=Date.now()+350;ctl(d<0?"next":"prev")}
+    art.style.transform="";
+    if(ax==="x"&&Math.abs(d)>=60){window._suppressClickUntil=Date.now()+350;ctl(d<0?"next":"prev");return}
+    if(ax==="y"&&up>0){
+      window._suppressClickUntil=Date.now()+350;
+      now.style.transition="transform .38s cubic-bezier(.32,.72,.24,1)";
+      if(up>110||up/dt>0.55){now.classList.add("open");now.style.transform="";plStartLoop()}
+      else now.style.transform="";
+      setTimeout(()=>{now.style.transition=""},420);
+    }
   };
   mini.addEventListener("pointerup",end,{passive:true});
   mini.addEventListener("pointercancel",end,{passive:true});
