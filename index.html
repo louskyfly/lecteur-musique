@@ -580,6 +580,10 @@ function applySdkState(st){
   S.pb.repeat=["off","context","track"][st.repeat_mode]||"off";S.pb.at=Date.now();
   if(t)setTrack({id:t.id,name:t.name,uri:t.uri,artists:t.artists,album:t.album,duration_ms:st.duration});
   renderPlayback();
+  // Le SDK Spotify écrit ensuite SA session générique (« Spotify
+  // Embedded Player », sans pochette) par-dessus la nôtre : c'est le
+  // « une fois sur deux » de lou. On réaffirme nos métadonnées après lui.
+  scheduleMediaReassert();
 }
 async function pollPlayback(){
   if(!connected()||S.demo.on||document.hidden)return;
@@ -626,7 +630,10 @@ function updateMediaSession(){
     const imgs=((t.album&&t.album.images)||t.images||[]).filter(i=>i.url&&/^https:/.test(i.url))
       .slice().sort((a,b)=>(b.width||0)-(a.width||0));
     const artKey=t.id+"|"+(imgs[0]?imgs[0].url:"");
-    if(_msTrackId!==artKey){
+    // Session écrasée par le SDK (titre générique ou absent) : réécrire.
+    const curMeta=navigator.mediaSession.metadata;
+    const overwritten=!curMeta||curMeta.title!==(t.name||"");
+    if(_msTrackId!==artKey||overwritten){
       _msTrackId=artKey;
       // Tailles déclarées seulement quand Spotify les donne vraiment :
       // une taille inventée fait afficher un carré noir par iOS.
@@ -652,6 +659,25 @@ function updateMediaSession(){
       _msState={id:t.id,playing};updatePositionState();
     }
   }catch(e){}
+}
+let _msReassertTimers=[];
+function scheduleMediaReassert(){
+  _msReassertTimers.forEach(clearTimeout);_msReassertTimers=[];
+  [250,900,2000].forEach(ms=>_msReassertTimers.push(setTimeout(()=>{
+    if(!S.pb.track||!S.pb.local)return;
+    _msTrackId=null;updateMediaSession();
+  },ms)));
+}
+/* Surveillance légère : si le SDK a repris la session (métadonnées
+   génériques), on réaffirme les nôtres. Métadonnées seulement, jamais
+   la position : la barre ne doit pas avancer-reculer. */
+function mediaSessionWatchdog(){
+  if(!("mediaSession" in navigator)||!S.pb.track||!S.pb.local||S.demo.on)return;
+  const m=navigator.mediaSession.metadata;
+  const want=S.pb.playing?"playing":"paused";
+  if(!m||m.title!==(S.pb.track.name||"")||navigator.mediaSession.playbackState!==want){
+    _msTrackId=null;updateMediaSession();
+  }
 }
 function updatePositionState(force){
   if(!("mediaSession" in navigator)||!("setPositionState" in navigator.mediaSession)||!S.pb.track)return;
@@ -766,6 +792,11 @@ function setTrack(t){
   if(changed)S.queueAdds=S.queueAdds.filter(a=>a.t.id!==t.id);
   S.pb.track=t;
   if(changed)fadeOnTrackChange();
+  if(changed&&S.pb.local&&S.pb.playing&&!S.demo.on){
+    const a=document.getElementById("msAnchor");
+    if(a&&!a.paused){_anchorSyncing=true;a.pause();
+      setTimeout(()=>{a.play().catch(()=>{});setTimeout(()=>{_anchorSyncing=false},80)},60)}
+  }
   const u=imgOf(t,640);
   if(u){$("#bgBlur").style.backgroundImage=`url("${u}")`;$("#nowBg").style.backgroundImage=`url("${u}")`;$("#nowArt").src=u;$("#miniArt").src=imgOf(t,300)||u;$("#miniArt").style.display=""}
   else{$("#nowArt").removeAttribute("src");$("#miniArt").style.display="none"}
@@ -814,7 +845,7 @@ setInterval(()=>{
   $("#tCur").textContent=fmt(pos);$("#tEnd").textContent="-"+fmt(dur-pos);
   $("#miniBar").firstElementChild.style.width=(dur?pos/dur*100:0)+"%";
   if(_partyOn)$("#partyBar").firstElementChild.style.width=(dur?pos/dur*100:0)+"%";
-  autoQueueTick();queueAdvanceTick();
+  autoQueueTick();queueAdvanceTick();mediaSessionWatchdog();
 },500);
 setInterval(()=>{if(!document.hidden)pollPlayback()},8000);
 
@@ -1100,7 +1131,7 @@ function viewSettings(){
     <button class="chip ${!S.autoQueue?"on":""}" data-auto="off">Désactivé</button>
   </div>
   <h2>Écran verrouillé</h2>
-  <div class="card banner">Si la musique joue <b>dans cette page</b> (Premium), titre, pochette et contrôles apparaissent sur l'écran verrouillé Apple. Si elle part sur ton téléphone via Spotify Connect, c'est le téléphone qui les affiche, pas l'iPad. Test : lance un titre ici, attends qu'il joue, verrouille l'iPad, regarde l'écran.</div>
+  <div class="card banner">Si la musique joue <b>dans cette page</b> (Premium), titre, pochette et contrôles apparaissent sur l'écran verrouillé Apple. Si elle part sur ton téléphone via Spotify Connect, c'est le téléphone qui les affiche, pas l'iPad. Test : lance un titre ici, attends qu'il joue, verrouille l'iPad, regarde l'écran. Si le widget affiche « Spotify Embedded Player » sans pochette, c'est la session générique du lecteur Spotify intégré qui a pris le dessus : le lecteur réaffirme titre et pochette tout seul en quelques secondes. Et si toucher le widget t'envoie vers ton app de table de mixage, c'est iOS qui associe le widget à l'app DJ/Spotify qui a créé cette session : aucune page web ne peut forcer iOS à ouvrir le lecteur à la place, mais avec nos métadonnées affichées, le widget appartient à cette page et le déverrouillage y revient.</div>
   <div class="card banner">Écran éteint : le lecteur garde la session audio et reprend tout seul si iOS coupe en arrière-plan, mais une page web n'a pas les droits d'une vraie app, Apple peut quand même suspendre Spotify après un moment. Si ça coupe encore, le contournement fiable : lance la musique sur ton téléphone ou l'Echo Dot avec le bouton Appareils, elle continuera écran éteint et tu la contrôles depuis ici.</div>
   <div class="card banner"><b>Raccourci écran d'accueil.</b> Si ton raccourci ouvre une autre page (par exemple une activité de classe), supprime-le, ouvre <b>louskyfly.github.io/lecteur-musique</b> dans Safari, puis Partager, « Sur l'écran d'accueil ». Le nouveau raccourci aura l'icône blanche à note noire et ouvrira ce lecteur.</div>
   <h2>Limites honnêtes</h2>
