@@ -1223,6 +1223,14 @@ function detailView(obj,title,sub,tracks,contextUri,opts={}){window._detailOpen=
     const t=window._detail.tracks;playList(t,t.length?Math.floor(Math.random()*t.length):0,contextUri)};
   window.scrollTo(0,0);
 }
+function frSpotifyError(e){
+  const st=e&&e.status;
+  if(st===401)return "session Spotify expirée, reconnecte-toi dans Réglages";
+  if(st===403)return "Spotify refuse cette action pour ton compte, reconnecte-toi une fois dans Réglages pour redonner les autorisations, puis réessaie";
+  if(st===404)return "introuvable chez Spotify, elle a peut-être déjà été retirée";
+  if(st===429)return "trop de demandes d'un coup, attends quelques secondes et réessaie";
+  return "Spotify n'a pas répondu comme prévu"+(st?" (code "+st+")":"")+", réessaie dans un moment";
+}
 /* ---------- Gestion complète des playlists (les siennes) ---------- */
 const plMine=()=>window._detail&&window._detail.mine&&window._detail.playlist;
 function suggestionPool(){
@@ -1271,7 +1279,7 @@ async function addTrackToPlaylist(t){
     d.tracks.push(t);if(window._detailDraw)window._detailDraw();
     toast("Ajouté à « "+d.playlist.name+" » : "+t.name);
     return true;
-  }catch(e){toast("Ajout refusé par Spotify : "+e.message);return false}
+  }catch(e){toast("Ajout impossible : "+frSpotifyError(e)+".");return false}
 }
 function renderAddSuggestions(){
   const box=$("#addSearchResults");if(!box)return;
@@ -1344,7 +1352,7 @@ function editPlaylistSheet(){
       p.name=name;p.description=$("#plEditDesc").value.trim();p.public=pub;
       const inList=S.playlists.find(x=>x.id===p.id);if(inList)Object.assign(inList,{name,public:pub});
       closeSheet();toast("Playlist modifiée.");openPlaylist(p.id);
-    }catch(e){toast("Modification refusée par Spotify : "+e.message)}
+    }catch(e){toast("Modification impossible : "+frSpotifyError(e)+".")}
   };
 }
 async function uploadCover(base64){
@@ -1404,7 +1412,7 @@ function coverSheet(){
     try{await uploadCover(pending);closeSheet();toast("Pochette mise à jour.");
       setTimeout(()=>openPlaylist(p.id),900)}
     catch(e){$("#coverSend").disabled=false;$("#coverSend").textContent="Envoyer la pochette";
-      toast("Envoi refusé par Spotify : "+e.message)}
+      toast("Envoi impossible : "+frSpotifyError(e)+".")}
   };
 }
 async function sharePlaylist(){
@@ -1422,25 +1430,32 @@ function confirmDeletePlaylist(){
     <div class="actions"><button class="btn" id="plDelYes" style="background:#e0243a;color:#fff">Supprimer</button>
     <button class="btn ghost" onclick="closeSheet()">Annuler</button></div>`);
   $("#plDelYes").onclick=async()=>{
+    const btn=$("#plDelYes");btn.disabled=true;btn.textContent="Suppression…";
     try{
-      await api(`/playlists/${p.id}/followers`,{method:"DELETE"});
+      // Février 2026 : l'ancien endpoint unfollow playlist a été retiré par
+      // Spotify (403). Supprimer = retirer l'URI de la bibliothèque.
+      const uri=p.uri||("spotify:playlist:"+p.id);
+      await api("/me/library?uris="+encodeURIComponent(uri),{method:"DELETE"});
       S.playlists=S.playlists.filter(x=>x.id!==p.id);
       S.pins=S.pins.filter(id=>id!==p.id);store.set("pins",S.pins);
+      if(window._objects)delete window._objects[p.id];
+      const cache=store.get("homeCache",null);
+      if(cache&&cache.playlists){cache.playlists=cache.playlists.filter(x=>x.id!==p.id);store.set("homeCache",cache)}
+      window._detail=null;
       closeSheet();toast("Playlist supprimée de ta bibliothèque.");show("library");
-    }catch(e){toast("Suppression refusée par Spotify : "+e.message)}
+    }catch(e){btn.disabled=false;btn.textContent="Supprimer";
+      toast("Suppression impossible : "+frSpotifyError(e)+".")}
   };
 }
 async function removeTrackFromPlaylist(t){
   const d=window._detail;if(!plMine()||!t)return;
   try{
-    try{await api(`/playlists/${d.playlist.id}/items`,{method:"DELETE",
-      body:JSON.stringify({items:[{uri:t.uri}]})})}
-    catch(e){await api(`/playlists/${d.playlist.id}/tracks`,{method:"DELETE",
-      body:JSON.stringify({tracks:[{uri:t.uri}]})})}
+    await api(`/playlists/${d.playlist.id}/items`,{method:"DELETE",
+      body:JSON.stringify({items:[{uri:t.uri}]})});
     d.tracks=d.tracks.filter(x=>x.id!==t.id);
     if(window._detailDraw)window._detailDraw();renderSuggestions();
     toast("Retiré de la playlist : "+t.name);
-  }catch(e){toast("Retrait refusé par Spotify : "+e.message)}
+  }catch(e){toast("Retrait impossible : "+frSpotifyError(e)+".")}
 }
 function viewSettings(){
   app.innerHTML=`<h1>Réglages</h1>
