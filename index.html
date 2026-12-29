@@ -316,6 +316,30 @@ nav button i svg.ic{width:25px;height:25px}
 #partyQueueList,#partyResults{flex:1;min-height:0;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 @media(max-width:640px){#partyPanels{left:8px;right:8px;top:calc(66px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom))}#partyLeft{padding:14px 10px}#partyRight{padding:4px 12px 10px}#partyDivider{flex-basis:22px}.pQ b{font-size:15px}.pQ img,.pQ .ph{width:40px;height:40px}.partyCtl{gap:12px}.partyCtl svg.ic{width:30px;height:30px}.partyCtl .big svg.ic{width:54px;height:54px}}
 @media(prefers-reduced-motion:reduce){#partyBg{animation:none}}
+/* Barres lumineuses soirée, inspiration JBL Go 5 : fines barres verticales
+   de segments de chaque côté de la pochette, halo doux. */
+.partyArtWrap{display:flex;align-items:stretch;justify-content:center;gap:16px}
+#partyArt{flex:none;width:min(76%,42vh,340px)}
+.partyLightBar{flex:none;width:11px;display:flex;flex-direction:column-reverse;gap:3px;padding:4px 0;filter:drop-shadow(0 0 10px var(--plGlow,rgba(168,85,247,.55)))}
+.partyLightBar i{flex:1;border-radius:3px;background:#a855f7;opacity:.08;will-change:opacity}
+#party.lightsOff .partyLightBar{display:none}
+#party.lightsOff #partyArt{width:min(100%,42vh,340px)}
+#partyLightsBtn{margin:10px auto 0;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:rgba(28,28,34,.55);border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:14px}
+#partyLightsBtn .dot{width:10px;height:10px;border-radius:50%;background:var(--plDot,#a855f7);box-shadow:0 0 8px var(--plDot,#a855f7)}
+#partyLightsPanel{display:none;margin:10px auto 0;max-width:380px;padding:14px 16px;border-radius:20px;background:rgba(20,20,27,.72);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.16);text-align:left}
+#partyLightsPanel.open{display:block}
+#partyLightsPanel h4{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.72)}
+.plRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font-size:15px;font-weight:600}
+.plSwitch{flex:none;width:52px;height:32px;border-radius:999px;background:rgba(255,255,255,.22);position:relative;transition:background .2s}
+.plSwitch i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s}
+.plSwitch.on{background:#30d158}.plSwitch.on i{left:23px}
+.plColors{display:flex;flex-wrap:wrap;gap:9px;margin:4px 0 2px}
+.plColor{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}
+.plColor.sel{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.45),0 0 14px rgba(255,255,255,.35)}
+.plColorLabel{font-size:13px;color:rgba(255,255,255,.72);margin:6px 0 0}
+#plIntensity{flex:1;accent-color:#fff}
+.plNote{font-size:12.5px;line-height:1.45;color:rgba(255,255,255,.6);margin:10px 0 0}
+@media(max-width:640px){.partyArtWrap{gap:10px}.partyLightBar{width:8px;gap:2px}}
 #btnParty{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:5;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(28,28,34,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.2);color:#fff}
 #btnParty svg.ic{width:21px;height:21px}
 
@@ -426,7 +450,11 @@ nav button i svg.ic{width:25px;height:25px}
   </div>
   <div id="partyPanels">
   <section class="pPanel" id="partyLeft" aria-label="Lecture">
-    <img id="partyArt" alt="Pochette">
+    <div class="partyArtWrap">
+      <div class="partyLightBar" id="partyLightL" aria-hidden="true"></div>
+      <img id="partyArt" alt="Pochette">
+      <div class="partyLightBar" id="partyLightR" aria-hidden="true"></div>
+    </div>
     <div id="partyTitle">—</div>
     <p id="partyArtist">—</p>
     <div id="partyBar"><i></i></div>
@@ -434,6 +462,15 @@ nav button i svg.ic{width:25px;height:25px}
       <button id="partyPrev" aria-label="Précédent"><svg class="ic"><use href="#i-prev"/></svg></button>
       <button class="big" id="partyPlay" aria-label="Lecture ou pause"><svg class="ic"><use href="#i-play"/></svg></button>
       <button id="partyNext" aria-label="Suivant"><svg class="ic"><use href="#i-next"/></svg></button>
+    </div>
+    <button id="partyLightsBtn" aria-expanded="false"><span class="dot"></span>Barres lumineuses</button>
+    <div id="partyLightsPanel" aria-label="Réglages des barres lumineuses">
+      <h4>Barres lumineuses</h4>
+      <div class="plRow"><span>Activées</span><button class="plSwitch on" id="plToggle" role="switch" aria-checked="true" aria-label="Activer les barres lumineuses"><i></i></button></div>
+      <div class="plColors" id="plColors"></div>
+      <p class="plColorLabel" id="plColorLabel"></p>
+      <div class="plRow"><span>Intensité</span><input type="range" id="plIntensity" min="10" max="100" step="5" aria-label="Intensité des barres lumineuses"></div>
+      <p class="plNote">Pulsation simulée calée sur la lecture : Spotify ne donne pas l'audio à analyser dans la page.</p>
     </div>
   </section>
   <div id="partyDivider" role="separator" aria-label="Glisser pour déplacer les volets"><i></i></div>
@@ -2210,13 +2247,133 @@ function partyPlace(){
   const split=Math.min(.68,Math.max(.3,store.get("partySplit",partySplitDefault())));
   $("#partyPanels").style.setProperty("--split",(split*100)+"%");
 }
+/* ---------- Barres lumineuses soirée (inspiration JBL Go 5) ----------
+   Fines barres verticales de segments de chaque côté de la pochette.
+   Vérité technique : le flux Spotify SDK ne donne pas l'audio à analyser
+   dans la page, donc pulsation simulée calée sur l'état de lecture.
+   Pause = les barres se calment, reprise = elles repartent. */
+const PL_SEGMENTS=24;
+const PL_COLORS=[
+  {id:"cover",label:"Couleurs de la pochette",css:"conic-gradient(#f43f5e,#f59e0b,#22c55e,#06b6d4,#8b5cf6,#f43f5e)"},
+  {id:"rainbow",label:"Arc-en-ciel",css:"linear-gradient(180deg,#f43f5e,#f59e0b,#eab308,#22c55e,#06b6d4,#8b5cf6)"},
+  {id:"violet",label:"Violet",h:272,css:"#a855f7"},
+  {id:"rose",label:"Rose",h:330,css:"#ec4899"},
+  {id:"rouge",label:"Rouge",h:355,css:"#ef4444"},
+  {id:"orange",label:"Orange",h:28,css:"#f97316"},
+  {id:"vert",label:"Vert",h:145,css:"#22c55e"},
+  {id:"cyan",label:"Cyan",h:190,css:"#06b6d4"},
+  {id:"bleu",label:"Bleu",h:222,css:"#3b82f6"},
+  {id:"blanc",label:"Blanc",h:null,css:"#f8fafc"}
+];
+const plState=Object.assign({on:true,color:"cover",intensity:.8},store.get("partyLights",{}));
+let _plEnergy=0,_plRaf=0,_plCoverHue=272,_plCoverFor=null;
+function plSave(){store.set("partyLights",plState)}
+/* Niveau simulé 0..1 : battement ~122 BPM + ondulations, jamais présenté
+   comme une analyse audio. En pause, cible basse et respiration lente. */
+function partyLightLevel(t,side,playing,intensity){
+  if(!playing)return .1+.05*Math.sin(t*1.4+side*1.7);
+  const beat=Math.exp(-(((t*2.03)%1))*5.5);
+  const wave=.5+.5*Math.sin(t*3.1+side*2.2)*Math.sin(t*1.37+side);
+  const raw=.34+.44*beat+.3*wave;
+  return Math.min(1,raw*(.55+.65*intensity));
+}
+function plHue(){
+  const c=PL_COLORS.find(x=>x.id===plState.color)||PL_COLORS[0];
+  return c.id==="cover"?_plCoverHue:c.h;
+}
+function plPaintSegments(){
+  const c=PL_COLORS.find(x=>x.id===plState.color)||PL_COLORS[0];
+  const hue=plHue();
+  document.querySelectorAll(".partyLightBar i").forEach((el,i)=>{
+    const k=i%PL_SEGMENTS, f=k/(PL_SEGMENTS-1);
+    if(c.id==="rainbow")el.style.background=`hsl(${Math.round(f*300)},95%,62%)`;
+    else if(hue===null)el.style.background=`hsl(0,0%,${72+Math.round(f*26)}%)`;
+    else el.style.background=`hsl(${Math.round((hue+f*36)%360)},92%,${52+Math.round(f*16)}%)`;
+  });
+  const dot=c.id==="rainbow"?"#f59e0b":hue===null?"#f8fafc":`hsl(${Math.round(hue)},92%,62%)`;
+  $("#party").style.setProperty("--plDot",dot);
+  $("#party").style.setProperty("--plGlow",hue===null?"rgba(248,250,252,.5)":`hsla(${Math.round(hue)},92%,62%,.55)`);
+  $("#plColorLabel").textContent=c.label;
+  document.querySelectorAll(".plColor").forEach(b=>b.classList.toggle("sel",b.dataset.plColor===plState.color));
+}
+function plApplySettings(){
+  $("#party").classList.toggle("lightsOff",!plState.on);
+  const tg=$("#plToggle");tg.classList.toggle("on",plState.on);tg.setAttribute("aria-checked",String(plState.on));
+  $("#plIntensity").value=Math.round(plState.intensity*100);
+  document.querySelectorAll(".partyLightBar").forEach(b=>b.style.opacity=String(.35+.65*plState.intensity));
+  plPaintSegments();plSave();
+  if(plState.on&&_partyOn)plStartLoop();else plStopLoop();
+}
+/* Couleur dominante de la pochette : moyenne des pixels saturés.
+   Échec CORS ou image absente = teinte précédente conservée. */
+function plCoverColor(url,trackId){
+  if(!url||_plCoverFor===trackId)return;_plCoverFor=trackId;
+  const img=new Image();img.crossOrigin="anonymous";
+  img.onload=()=>{
+    try{
+      const c=document.createElement("canvas");c.width=c.height=24;
+      const x=c.getContext("2d");x.drawImage(img,0,0,24,24);
+      const d=x.getImageData(0,0,24,24).data;
+      let r=0,g=0,b=0,w=0;
+      for(let i=0;i<d.length;i+=4){
+        const R=d[i],G=d[i+1],B=d[i+2],mx=Math.max(R,G,B),mn=Math.min(R,G,B);
+        const weight=(mx-mn)/255*(mx/255);if(weight<.04)continue;
+        r+=R*weight;g+=G*weight;b+=B*weight;w+=weight;
+      }
+      if(!w)return;r/=w;g/=w;b/=w;
+      const mx=Math.max(r,g,b),mn=Math.min(r,g,b),df=mx-mn;if(!df)return;
+      let h=mx===r?((g-b)/df)%6:mx===g?(b-r)/df+2:(r-g)/df+4;
+      _plCoverHue=((h*60)+360)%360;
+      if(plState.color==="cover")plPaintSegments();
+    }catch(e){/* pochette non lisible : on garde la teinte précédente */}
+  };
+  img.src=url;
+}
+function plFrame(now){
+  _plRaf=0;
+  if(!_partyOn||!plState.on||document.hidden)return;
+  const playing=S.demo.on?S.demo.playing:S.pb.playing;
+  const t=now/1000;
+  const target=playing?1:0;
+  _plEnergy+=(target-_plEnergy)*.045; /* montée/descente douce, pause calmée */
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  ["#partyLightL","#partyLightR"].forEach((sel,side)=>{
+    const level=reduced?.35:partyLightLevel(t,side,playing,plState.intensity)*(.25+.75*_plEnergy)+.06*(1-_plEnergy);
+    const segs=$(sel).children;
+    for(let i=0;i<segs.length;i++){
+      const f=(i+1)/segs.length;
+      const lit=Math.max(0,Math.min(1,(level-f)*7+1));
+      segs[i].style.opacity=String(.07+.93*lit*lit);
+    }
+  });
+  _plRaf=requestAnimationFrame(plFrame);
+}
+function plStartLoop(){if(!_plRaf&&_partyOn&&plState.on&&!document.hidden)_plRaf=requestAnimationFrame(plFrame)}
+function plStopLoop(){if(_plRaf)cancelAnimationFrame(_plRaf);_plRaf=0}
+(function plInit(){
+  ["#partyLightL","#partyLightR"].forEach(sel=>{
+    $(sel).innerHTML="<i></i>".repeat(PL_SEGMENTS);
+  });
+  $("#plColors").innerHTML=PL_COLORS.map(c=>
+    `<button class="plColor" data-pl-color="${c.id}" style="background:${c.css}" aria-label="Couleur ${c.label}" title="${c.label}"></button>`).join("");
+  document.querySelectorAll(".plColor").forEach(b=>b.onclick=()=>{plState.color=b.dataset.plColor;plApplySettings()});
+  $("#plToggle").onclick=()=>{plState.on=!plState.on;plApplySettings()};
+  $("#plIntensity").addEventListener("input",e=>{plState.intensity=(+e.target.value)/100;plApplySettings()});
+  $("#partyLightsBtn").onclick=()=>{
+    const p=$("#partyLightsPanel"),open=!p.classList.contains("open");
+    p.classList.toggle("open",open);
+    $("#partyLightsBtn").setAttribute("aria-expanded",String(open));
+  };
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)plStopLoop();else plStartLoop()});
+  plApplySettings();
+})();
 function partyRender(){
   if(!_partyOn)return;
   const t=S.pb.track,playing=S.demo.on?S.demo.playing:S.pb.playing;
   $("#partyPlay").innerHTML=icon(playing?"pause":"play");
   if(t){
     const u=imgOf(t,640);
-    if(u){$("#partyBg").style.backgroundImage=`url("${u}")`;$("#partyArt").src=u;$("#partyArt").style.display=""}
+    if(u){$("#partyBg").style.backgroundImage=`url("${u}")`;$("#partyArt").src=u;$("#partyArt").style.display="";plCoverColor(u,t.id)}
     else $("#partyArt").style.display="none";
     $("#partyTitle").textContent=t.name;$("#partyArtist").textContent=artistOf(t);
   }
@@ -2234,10 +2391,10 @@ async function partyOpen(){
   _partyOn=true;$("#party").classList.add("open");
   if(S.demo.on)S.seq={list:DEMO.slice(),idx:S.demo.idx,contextUri:null,dirty:false};
   if(!S.demo.on&&connected())await ensureSeq().catch(()=>{});
-  partyPlace();partyRender();
+  partyPlace();partyRender();plApplySettings();
   toast("Glisse le trait gris entre les volets pour les déplacer.");
 }
-function partyClose(){_partyOn=false;$("#party").classList.remove("open")}
+function partyClose(){_partyOn=false;plStopLoop();$("#party").classList.remove("open")}
 $("#btnParty").onclick=partyOpen;
 $("#partyClose").onclick=partyClose;
 $("#partyReset").onclick=()=>{store.del("partySplit");partyPlace();partySearchExpand(false);toast("Disposition réinitialisée.")};
