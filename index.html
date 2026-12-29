@@ -636,7 +636,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v40";
+const APP_VERSION="v41";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -2313,7 +2313,7 @@ function qRowHTML(t,i,cur){
     ${artHTML(t,100)}
     <button class="grow" data-qplay="${i}" aria-label="Lire ${esc(t.name)}"><b>${esc(t.name)}</b><span>${esc(artistOf(t))}</span>${t._guestName?`<span class="autoBadge">Invité · ${esc(t._guestName)}</span>`:t._radio?'<span class="autoBadge">Radio</span>':t._auto?'<span class="autoBadge">Ajouté auto</span>':""}</button>
     <span class="dur">${fmt(t.duration_ms)}</span>
-    ${cur?"":`<button class="qRemove" data-qremove="${i}" aria-label="Retirer de la file">${icon("x")}</button>
+    ${cur?"":`${t._guestName?`<button class="chip" data-qplay="${i}" aria-label="Lancer maintenant ${esc(t.name)}">${icon("play")} Lancer</button>`:""}<button class="qRemove" data-qremove="${i}" aria-label="Retirer de la file">${icon("x")}</button>
     <span class="qHandle" data-qhandle="${i}" aria-label="Glisser pour réordonner">${icon("grip")}</span>`}
   </div>`;
 }
@@ -3361,7 +3361,18 @@ async function collabCommit(job,result){
   if(ack.ok&&_collab.inbox.pending()<=1)toast(name+" a ajouté « "+t.name+" » à la file.");
   return ack;
 }
-async function collabDecide(msgId,accept){
+/* Lancer un titre accepté tout de suite, dans cette app, sans toucher
+   au reste de la file : la lecture saute sur ce titre, la suite enchaîne
+   après lui dans l'ordre de la file. */
+async function collabLaunchNow(track){
+  let idx=S.seq.list.findIndex(x=>x._collabMsgId&&x._collabMsgId===track._collabMsgId);
+  if(idx<0)idx=S.seq.list.findIndex(x=>x.id===track.id);
+  if(idx<0)return false;
+  await playList(S.seq.list,idx,null);
+  toast("Lancé maintenant : "+track.name);
+  return true;
+}
+async function collabDecide(msgId,accept,launchNow){
   if(!_collab)return;
   const i=_collab.moderation.findIndex(m=>m.msgId===msgId);
   if(i<0)return;
@@ -3376,9 +3387,15 @@ async function collabDecide(msgId,accept){
     ack={ok:false,text:"Tu es bloqué pour cette session."};
   }else{
     const cur=S.seq.list[S.seq.idx];
-    if((cur&&cur.id===item.track.id)||seqUpcoming().some(x=>x.id===item.track.id))
+    if((cur&&cur.id===item.track.id)||seqUpcoming().some(x=>x.id===item.track.id)){
       ack={ok:true,text:"Déjà dans la file : "+item.track.name};
-    else ack=await collabAppendTrack(item.track,job);
+      if(launchNow&&await collabLaunchNow(item.track))
+        ack={ok:true,text:"Accepté et lancé maintenant dans le lecteur : "+item.track.name};
+    }else{
+      ack=await collabAppendTrack(item.track,job);
+      if(ack.ok&&launchNow&&await collabLaunchNow(item.track))
+        ack={ok:true,text:"Accepté et lancé maintenant dans le lecteur : "+item.track.name};
+    }
   }
   _collab.inbox.setAck(job.msgId,ack);
   collabAck(job,ack);
@@ -3681,14 +3698,16 @@ function collabLiveHTML(){
     :'<p class="empty">Rien pour l\'instant.</p>';
   const mod=_collab.moderation;
   const modHTML=mod.length?mod.slice(0,40).map((m,i)=>
-    `<div class="sugRow">${artHTML(m.track,100)}
+    `<div class="sugRow" style="flex-wrap:wrap">${artHTML(m.track,100)}
      <span class="grow"><b>${esc(m.track.name)}</b>
      <span>${esc(artistOf(m.track))} · proposé par ${esc(m.name)}</span></span>
+     <span style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">
      <button class="chip" data-mod-up="${esc(m.msgId)}" aria-label="Monter">↑</button>
      <button class="chip" data-mod-down="${esc(m.msgId)}" aria-label="Descendre">↓</button>
      <button class="chip" data-mod-refuse="${esc(m.msgId)}">Refuser</button>
      <button class="chip" data-mod-accept="${esc(m.msgId)}" style="background:var(--green);color:#06130a;font-weight:800">Accepter</button>
-     </div>`).join("")
+     <button class="chip" data-mod-launch="${esc(m.msgId)}" style="background:#fff;color:#111;font-weight:800">${icon("play")} Lancer maintenant</button>
+     </span></div>`).join("")
     +(mod.length>40?`<p class="sub">Et ${mod.length-40} autres titres en attente, ils apparaîtront ici au fur et à mesure.</p>`:"")
     :'<p class="empty">Aucun titre en attente de validation.</p>';
   return `<p class="sub" style="text-align:center"><b>${st.guests.length} invité${st.guests.length>1?"s":""} connecté${st.guests.length>1?"s":""}</b>
@@ -3705,7 +3724,7 @@ function collabLiveHTML(){
     ${mod.length?`<div class="actions"><button class="btn green" id="modAcceptAll">Tout accepter</button>
       <button class="btn ghost" id="modRefuseAll">Tout refuser</button></div>`:""}
     <div>${modHTML}</div>
-    <p class="sub">L'ordre de la file acceptée se change à la poignée dans la file ou le mode soirée. Retirer un titre accepté : croix ou glisser vers la gauche.</p>
+    <p class="sub">Accepter met le titre dans la file, Lancer maintenant le joue tout de suite dans ton app. L'ordre de la file acceptée se change à la poignée dans la file ou le mode soirée, et chaque titre invité accepté a aussi un bouton Lancer dans la file. Retirer un titre accepté : croix ou glisser vers la gauche.</p>
     <h3 style="margin-top:18px">Invités</h3><div>${guests}</div>
     <h3 style="margin-top:18px">Activité</h3><div>${log}</div>`;
 }
@@ -3716,6 +3735,7 @@ function updateCollabLive(){
   box.querySelectorAll("[data-collab-block]").forEach(b=>b.onclick=()=>
     collabBlockGuest(b.dataset.collabBlock,b.dataset.collabName));
   box.querySelectorAll("[data-mod-accept]").forEach(b=>b.onclick=()=>collabDecide(b.dataset.modAccept,true));
+  box.querySelectorAll("[data-mod-launch]").forEach(b=>b.onclick=()=>collabDecide(b.dataset.modLaunch,true,true));
   box.querySelectorAll("[data-mod-refuse]").forEach(b=>b.onclick=()=>collabDecide(b.dataset.modRefuse,false));
   box.querySelectorAll("[data-mod-up]").forEach(b=>b.onclick=()=>collabMoveModeration(b.dataset.modUp,-1));
   box.querySelectorAll("[data-mod-down]").forEach(b=>b.onclick=()=>collabMoveModeration(b.dataset.modDown,1));
