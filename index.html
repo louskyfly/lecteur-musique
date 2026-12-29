@@ -475,6 +475,18 @@ nav button i svg.ic{width:25px;height:25px}
   body.has-mini main{padding-bottom:158px}
   body:not(.has-mini) main{padding-bottom:96px}
 }
+/* Téléphone portrait : pochette descendue, bloc lecture centré,
+   plus de grand vide entre l'artiste et la progression. */
+@media(max-width:700px) and (orientation:portrait){
+  #now{justify-content:center}
+  #nowScene{flex:0 1 auto}
+  #nowSceneIn,.nowCloneIn{height:auto;padding-top:calc(62px + env(safe-area-inset-top))}
+  #nowArt,.nowCloneArt{width:min(100%,54dvh)}
+  #nowArtWrap{justify-content:center}
+  #nowTitle,.nowCloneTitle{margin-top:18px}
+  #nowArtist,.nowCloneArtist{margin-bottom:14px}
+  #nowIn{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+}
 #pullRefresh{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:200;background:rgba(28,28,32,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
 </style>
 </head>
@@ -609,7 +621,7 @@ nav button i svg.ic{width:25px;height:25px}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v34";
+const APP_VERSION="v35";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1036,7 +1048,7 @@ function slideArt(dir,newSrc,old){
   let clone=null;
   if(!_sceneOut&&old&&old.src){
     clone=document.createElement("div");clone.className="nowSceneClone";
-    clone.style.height=scene.offsetHeight+"px";
+    clone.style.height=scene.offsetHeight+"px";clone.style.top=scene.offsetTop+"px";
     clone.innerHTML=`<div class="nowCloneBg"></div><div class="nowCloneIn"><div class="grab"></div><img class="nowCloneArt" alt=""><div class="nowCloneTitle"></div><p class="nowCloneArtist"></p></div>`;
     clone.querySelector(".nowCloneBg").style.backgroundImage=old.bg||"";
     clone.querySelector(".nowCloneArt").src=old.src;
