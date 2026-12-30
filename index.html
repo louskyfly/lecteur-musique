@@ -636,7 +636,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v42";
+const APP_VERSION="v43";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1739,6 +1739,11 @@ function viewSettings(){
   <div class="chips" id="collabRateChips">${[1,2,3,5].map(n=>
     `<button class="chip ${S.collabRate===n?"on":""}" data-collabrate="${n}">${n} / min</button>`).join("")}</div>
   <div class="actions"><button class="btn green" id="settingsCollab">${icon("plus")} Ouvrir la playlist collaborative</button></div>
+  <h2>Pont Événements 209</h2>
+  <div class="card banner">Quand tu approuves un titre dans le hub Événements 209, il arrive <b>tout seul dans la file de ce lecteur</b>, déjà connecté à Spotify : pas de lien à ouvrir, pas de reconnexion, pas de bouton envoyer. Colle ce code <b>une seule fois</b> dans la partie Playlist collaborative de ton hub, puis oublie-le. Si ce lecteur est fermé, les titres approuvés attendent et entrent dans la file à la prochaine ouverture, dans l'ordre, sans doublon. Garde ce code pour toi, ne le projette pas : les élèves n'en ont pas besoin.</div>
+  <div class="collabCode">${esc(pontCode())}</div>
+  <p class="sub" style="text-align:center" id="pontEtat">${_pont?"🟢 Pont actif : les titres approuvés dans le hub arrivent ici tout seuls.":"Pont en attente : connecte Spotify, il démarre tout seul."}</p>
+  <div class="actions"><button class="btn ghost" id="pontCopy">Copier le code de liaison</button></div>
   <h2>Fondu entre les titres</h2>
   <div class="card banner">Baisse douce du volume en fin de titre, remontée au début du suivant. Spotify ne donne qu'un seul flux dans une page, donc pas de vrai fondu croisé des deux titres à la fois. Le fondu marche quand la musique joue <b>dans cette page</b> ; sur un appareil Connect, il est désactivé pour ne pas toucher au volume de l'autre appareil.</div>
   <div class="chips" id="fadeChips">
@@ -1764,6 +1769,11 @@ function viewSettings(){
   $("#demoBtn").onclick=()=>{S.demo.on?stopDemo():startDemo()};
   $("#settingsParty").onclick=partyOpen;
   $("#settingsCollab").onclick=showCollab;
+  const pontCopyBtn=$("#pontCopy");
+  if(pontCopyBtn)pontCopyBtn.onclick=async()=>{
+    try{await navigator.clipboard.writeText(pontCode());toast("Code de liaison copié. Colle-le une fois dans ton hub.")}
+    catch(e){toast("Copie impossible ici, le code est affiché au-dessus.")}
+  };
   $("#collabModChips").querySelectorAll("[data-collabmod]").forEach(b=>b.onclick=()=>{
     S.collabModeration=b.dataset.collabmod==="on";store.set("collabModeration",S.collabModeration);
     viewSettings();toast(S.collabModeration?"Filtre activé : tu valides chaque titre invité."
@@ -2311,7 +2321,7 @@ function qRowHTML(t,i,cur){
   return `<div class="qRow ${cur?"cur":""}" data-qrow="${i}">
     ${cur?`<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>`:""}
     ${artHTML(t,100)}
-    <button class="grow" data-qplay="${i}" aria-label="Lire ${esc(t.name)}"><b>${esc(t.name)}</b><span>${esc(artistOf(t))}</span>${t._guestName?`<span class="autoBadge">Invité · ${esc(t._guestName)}</span>`:t._radio?'<span class="autoBadge">Radio</span>':t._auto?'<span class="autoBadge">Ajouté auto</span>':""}</button>
+    <button class="grow" data-qplay="${i}" aria-label="Lire ${esc(t.name)}"><b>${esc(t.name)}</b><span>${esc(artistOf(t))}</span>${t._from209?'<span class="autoBadge">classe 209</span>':t._guestName?`<span class="autoBadge">Invité · ${esc(t._guestName)}</span>`:t._radio?'<span class="autoBadge">Radio</span>':t._auto?'<span class="autoBadge">Ajouté auto</span>':""}</button>
     <span class="dur">${fmt(t.duration_ms)}</span>
     ${cur?"":`${t._guestName?`<button class="chip" data-qplay="${i}" aria-label="Lancer maintenant ${esc(t.name)}">${icon("play")} Lancer</button>`:""}<button class="qRemove" data-qremove="${i}" aria-label="Retirer de la file">${icon("x")}</button>
     <span class="qHandle" data-qhandle="${i}" aria-label="Glisser pour réordonner">${icon("grip")}</span>`}
@@ -3005,7 +3015,7 @@ function partyRender(){
   const up=S.demo.on?DEMO.slice(S.demo.idx+1,S.demo.idx+7):seqUpcoming().slice(0,6);
   const upTotal=S.demo.on?up.length:seqUpcoming().length;
   $("#partyQueueList").innerHTML=up.length?`<p class="partyHint">${upTotal>6?upTotal+" titres dans la file, les 6 prochains ici. ":""}Glisse un titre vers la gauche pour le supprimer, glisse la poignée pour changer l'ordre.</p>`+up.map((x,i)=>
-    `<div class="pQWrap" data-qwrap="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}"><div class="qSwipeBg">${icon("trash")} Supprimer</div><div class="pQ"><button class="pPlay" data-party-play="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}"><span class="n">${i+1}</span>${artHTML(x,100)}<span class="grow"><b>${esc(x.name)}</b><span>${esc(artistOf(x))}</span>${x._guestName?`<span class="autoBadge">Invité · ${esc(x._guestName)}</span>`:x._auto?'<span class="autoBadge">Ajouté auto</span>':""}</span></button><span class="qHandle" data-qhandle="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}" aria-label="Glisser pour réordonner">${icon("grip")}</span></div></div>`).join("")
+    `<div class="pQWrap" data-qwrap="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}"><div class="qSwipeBg">${icon("trash")} Supprimer</div><div class="pQ"><button class="pPlay" data-party-play="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}"><span class="n">${i+1}</span>${artHTML(x,100)}<span class="grow"><b>${esc(x.name)}</b><span>${esc(artistOf(x))}</span>${x._from209?'<span class="autoBadge">classe 209</span>':x._guestName?`<span class="autoBadge">Invité · ${esc(x._guestName)}</span>`:x._auto?'<span class="autoBadge">Ajouté auto</span>':""}</span></button><span class="qHandle" data-qhandle="${S.demo.on?S.demo.idx+1+i:S.seq.idx+1+i}" aria-label="Glisser pour réordonner">${icon("grip")}</span></div></div>`).join("")
     :'<p class="pEmpty">Rien après ce titre.'+(S.autoQueue&&!S.demo.on?' La file se remplira toute seule avant la fin.':' Cherche un titre ci-dessous pour l\'ajouter.')+'</p>';
   $("#partyQueueList").querySelectorAll("[data-party-play]").forEach(b=>b.onclick=()=>{
     const i=+b.dataset.partyPlay;
@@ -4149,6 +4159,147 @@ async function handleImport209(){
   render();
 }
 
+/* ---------- Pont Événements 209 automatique ----------
+   Le hub de lou publie chaque titre approuvé sur un canal personnel
+   (code de liaison affiché dans les Réglages, collé une fois dans le
+   hub, jamais montré aux élèves). Message retenu par le relais : si ce
+   lecteur est fermé, le titre attend et arrive à l'ouverture. Ici, dès
+   que Spotify est connecté, on écoute, on résout sur Spotify, on met
+   dans la file dans l'ordre d'approbation, badge classe 209, puis on
+   accuse réception au hub et on efface le message retenu. Déduplication
+   par identifiant : un titre ne rentre jamais deux fois. Aucun autoplay
+   si rien ne joue : le titre attend en tête de file. */
+function pontCode(){
+  let c=store.get("pont209Code","");
+  if(!/^[A-Z2-9]{8}$/.test(c)){
+    c=Array.from(crypto.getRandomValues(new Uint8Array(8)),
+      b=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[b%31]).join("");
+    store.set("pont209Code",c);
+  }
+  return c;
+}
+let _pont=null;
+const pontBase=()=>"lou-pont209/v1/"+pontCode();
+function pontPublish(suffix,payload,retain){
+  if(!_pont)return;
+  for(const e of _pont.clients){
+    try{e.client.publish(pontBase()+"/"+suffix,
+      payload==null?"":JSON.stringify(payload),{qos:1,retain:!!retain})}catch(err){}
+  }
+}
+function pontPresence(){
+  pontPublish("presence",{online:true,at:Date.now()},true);
+}
+async function pontAppend(clone){
+  const cur=S.seq.list[S.seq.idx];
+  if((cur&&cur.id===clone.id)||seqUpcoming().some(x=>x.id===clone.id))
+    return "déjà dans ta file";
+  if(!S.pb.track&&!S.seq.list.length){
+    S.seq={list:[clone],idx:0,contextUri:null,dirty:true};
+  }else{
+    if(S.pb.track)await ensureSeq().catch(()=>false);
+    S.seq.list.push(clone);
+  }
+  S.queueAdds.push({t:clone,front:false});
+  await applyQueueOrder();
+  return "dans ta file";
+}
+async function pontProcess(){
+  if(!_pont||_pont.working)return;
+  _pont.working=true;
+  try{
+    while(_pont.pending.size){
+      const items=[..._pont.pending.values()]
+        .sort((a,b)=>(a.seq||0)-(b.seq||0)||a.at-b.at);
+      const job=items[0];
+      _pont.pending.delete(job.id);
+      if(_pont.done.has(job.id)){
+        pontPublish("ack/"+job.id,{ok:true,text:"déjà reçu",at:Date.now()},true);
+        pontPublish("t/"+job.id,null,true);
+        continue;
+      }
+      let ack;
+      try{
+        const r=await collabResolveTrack({title:job.title,artist:job.artist});
+        const track=r&&r.track;
+        if(!track){
+          ack={ok:false,text:"introuvable sur Spotify",at:Date.now()};
+        }else{
+          const clone={...track,_from209:true,_guestName:"classe 209",
+            _pontId:job.id};
+          const where=await pontAppend(clone);
+          ack={ok:true,text:"envoyé dans ton app ("+where+")",at:Date.now()};
+          toast("🎧 Classe 209 : « "+track.name+" » "+where+".");
+          if(window._queueOpen&&$("#modal").classList.contains("open")
+            &&!document.querySelector(".qRow.dragging"))renderQueueSheet();
+          if(_partyOn)partyRender();
+        }
+      }catch(e){
+        ack={ok:false,text:"Spotify n'a pas répondu, titre gardé en attente",at:Date.now()};
+        /* Erreur passagère : on ne marque pas fait, le message retenu
+           reste et sera retenté à la prochaine ouverture. */
+        pontPublish("ack/"+job.id,ack,true);
+        break;
+      }
+      _pont.done.add(job.id);
+      store.set("pont209Done",[..._pont.done].slice(-300));
+      pontPublish("ack/"+job.id,ack,true);
+      pontPublish("t/"+job.id,null,true);
+    }
+  }finally{_pont.working=false}
+}
+function pontReceive(topic,payload){
+  if(!_pont)return;
+  const m=topic.match(/\/t\/([A-Za-z0-9_-]{4,60})$/);
+  if(!m)return;
+  const raw=payload.toString();
+  if(!raw)return; /* effacement du message retenu */
+  let job;try{job=JSON.parse(raw)}catch(e){return}
+  const id=m[1];
+  const title=String(job.title||"").slice(0,120);
+  const artist=String(job.artist||"").slice(0,120);
+  if(!title)return;
+  if(_pont.done.has(id)){
+    pontPublish("ack/"+id,{ok:true,text:"déjà reçu",at:Date.now()},true);
+    pontPublish("t/"+id,null,true);
+    return;
+  }
+  if(!_pont.pending.has(id))
+    _pont.pending.set(id,{id,title,artist,seq:+job.seq||0,at:+job.at||Date.now()});
+  clearTimeout(_pont.timer);
+  /* Petite attente pour recevoir le paquet retenu entier et garder
+     l'ordre d'approbation, puis traitement un par un. */
+  _pont.timer=setTimeout(pontProcess,700);
+}
+async function pontStart(){
+  if(_pont||S.demo.on||!connected())return;
+  try{await loadMqttLib()}catch(e){return}
+  _pont={clients:[],pending:new Map(),working:false,timer:null,
+    done:new Set(store.get("pont209Done",[]))};
+  for(const broker of COLLAB_BROKERS){
+    try{
+      const client=mqtt.connect(broker.url,{
+        clientId:"lou-pont-"+collabTabId()+"-"+broker.name.replace(/\D/g,""),
+        keepalive:30,reconnectPeriod:3000,connectTimeout:8000,
+        will:{topic:pontBase()+"/presence",
+          payload:JSON.stringify({online:false,at:Date.now()}),
+          qos:1,retain:true}});
+      const entry={client,online:false};
+      _pont.clients.push(entry);
+      client.on("connect",()=>{
+        entry.online=true;
+        client.subscribe(pontBase()+"/t/+",{qos:1});
+        pontPresence();
+      });
+      client.on("offline",()=>{entry.online=false});
+      client.on("close",()=>{entry.online=false});
+      client.on("error",()=>{});
+      client.on("message",pontReceive);
+    }catch(e){}
+  }
+  _pont.heartbeat=setInterval(pontPresence,60000);
+}
+
 /* ---------- Démarrage ---------- */
 (async()=>{
   let wasRefreshing=false;
@@ -4161,6 +4312,7 @@ async function handleImport209(){
   if(connected()){loadSpotifySdk();initPlayer();pollPlayback()}
   show("home");
   handleImport209().catch(()=>{});
+  pontStart().catch(()=>{});
   if(wasRefreshing&&connected()&&collabSaved()){
     collabStart(true).then(sess=>{if(sess)toast("Session collaborative reprise : "+sess.code)}).catch(()=>{});
   }
