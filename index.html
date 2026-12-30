@@ -636,7 +636,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v41";
+const APP_VERSION="v42";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -4037,6 +4037,118 @@ addEventListener("pagehide",pauseOnFullClose);
   addEventListener("touchcancel",end,{passive:true});
 })();
 
+/* ---------- Import playlist 209 ----------
+   Le QR public du lycée vit dans Événements 209, le QR perso ici.
+   Depuis le hub, lou touche « Lancer dans mon app » (un titre) ou
+   « Tout lancer dans mon app » (la liste acceptée, dans l'ordre) :
+   le hub ouvre ce lecteur avec ?import=209&tracks=<base64url du JSON
+   [[titre,artiste],...]>. Les titres du hub viennent du catalogue
+   libre, sans identifiant Spotify : on les résout ici sur Spotify,
+   un par un dans l'ordre, et ils remplissent la file. AUCUN autoplay :
+   la musique ne démarre que quand lou touche « Lancer ». */
+function import209Decode(raw){
+  try{
+    const b64=String(raw||"").replace(/-/g,"+").replace(/_/g,"/");
+    const bin=atob(b64+"=".repeat((4-b64.length%4)%4));
+    const txt=new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));
+    const arr=JSON.parse(txt);
+    if(!Array.isArray(arr))return [];
+    return arr.slice(0,100)
+      .map(x=>[String((x&&x[0])||"").slice(0,120),String((x&&x[1])||"").slice(0,120)])
+      .filter(x=>x[0]);
+  }catch(e){return []}
+}
+let _import209=null;
+async function handleImport209(){
+  const q=new URLSearchParams(location.search);
+  let items=[];
+  if(q.get("import")==="209"&&q.get("tracks")){
+    items=import209Decode(q.get("tracks"));
+    history.replaceState({},"",location.pathname);
+    if(items.length)store.set("import209Pending",items);
+  }else{
+    const pending=store.get("import209Pending",[]);
+    if(Array.isArray(pending))items=pending.filter(x=>x&&x[0]);
+  }
+  if(!items.length)return;
+  if(!connected()){
+    openSheet(`<h3>Playlist 209 reçue</h3>
+      <p class="sheetSub">${items.length} titre${items.length>1?"s":""} de la classe 209 prêt${items.length>1?"s":""} à entrer dans ta file, dans l'ordre. Connecte Spotify d'abord : l'import t'attendra ici, rien ne se lance tout seul.</p>
+      <div class="actions"><button class="btn green" id="import209Settings">Aller aux Réglages</button>
+      <button class="btn ghost" id="import209Cancel">Annuler l'import</button></div>`);
+    $("#import209Settings").onclick=()=>{closeSheet();show("settings")};
+    $("#import209Cancel").onclick=()=>{store.del("import209Pending");closeSheet();toast("Import 209 annulé.")};
+    return;
+  }
+  store.del("import209Pending");
+  const state=items.map(x=>({title:x[0],artist:x[1]||"",track:null,etat:"attente"}));
+  _import209={state,firstIdx:null};
+  const render=()=>{
+    if(!$("#import209Launch"))return;
+    const done=state.filter(x=>x.etat==="ok").length;
+    const missing=state.filter(x=>x.etat==="introuvable").length;
+    const working=state.some(x=>x.etat==="attente"||x.etat==="cours");
+    $("#import209Sub").textContent=
+      (working?"Je retrouve les titres sur Spotify et je remplis ta file, dans l'ordre… "
+        :"Ta file est remplie, dans l'ordre. ")
+      +done+"/"+state.length+" dans la file"
+      +(missing?", "+missing+" introuvable"+(missing>1?"s":"")+" sur Spotify":"")
+      +". Rien ne joue tant que tu ne touches pas Lancer.";
+    $("#import209List").innerHTML=state.map((x,i)=>
+      `<div class="sugRow">${x.track?artHTML(x.track,100):""}
+       <span class="grow"><b>${i+1}. ${esc(x.track?x.track.name:x.title)}</b>
+       <span>${esc(x.track?artistOf(x.track):x.artist)} · ${x.etat==="ok"?"dans la file":x.etat==="cours"?"recherche sur Spotify…":x.etat==="introuvable"?"introuvable sur Spotify":"en attente"}</span></span></div>`).join("");
+    const launch=$("#import209Launch");
+    launch.disabled=_import209.firstIdx==null;
+    launch.innerHTML=icon("play")+(state.length>1?" Tout lancer dans mon app":" Lancer dans mon app");
+  };
+  openSheet(`<h3>🎧 Playlist 209 dans ton app</h3>
+    <p class="sheetSub" id="import209Sub"></p>
+    <div class="actions"><button class="btn green" id="import209Launch" disabled></button>
+    <button class="btn ghost" id="import209Keep">Garder dans la file</button></div>
+    <div id="import209List"></div>`);
+  $("#import209Launch").onclick=async()=>{
+    if(_import209.firstIdx==null)return;
+    const idx=_import209.firstIdx;closeSheet();
+    await playList(S.seq.list,idx,null);
+  };
+  $("#import209Keep").onclick=()=>{
+    closeSheet();
+    toast("Titres 209 gardés dans ta file, dans l'ordre. Lance quand tu veux.");
+  };
+  render();
+  /* Si un titre est déjà là, on se cale sur la vraie file d'abord,
+     puis on ajoute derrière, sans couper ce qui joue. */
+  if(S.pb.track)await ensureSeq().catch(()=>false);
+  for(const x of state){
+    x.etat="cours";render();
+    let track=null;
+    try{
+      const r=await collabResolveTrack({title:x.title,artist:x.artist});
+      track=r&&r.track;
+    }catch(e){track=null}
+    if(!track){x.etat="introuvable";render();continue}
+    const clone={...track,_from209:true,_guestName:"classe 209"};
+    x.track=clone;
+    if(!S.seq.list.length){
+      S.seq={list:[clone],idx:0,contextUri:null,dirty:true};
+      _import209.firstIdx=0;
+    }else{
+      if(_import209.firstIdx==null)_import209.firstIdx=S.seq.list.length;
+      S.seq.list.push(clone);
+    }
+    S.queueAdds.push({t:clone,front:false});
+    await applyQueueOrder();
+    x.etat="ok";render();
+    if(window._queueOpen&&$("#modal").classList.contains("open"))renderQueueSheet();
+    if(_partyOn)partyRender();
+  }
+  const done=state.filter(x=>x.etat==="ok").length;
+  toast(done?done+" titre"+(done>1?"s":"")+" 209 dans ta file. Touche Lancer quand tu veux."
+    :"Aucun titre 209 retrouvé sur Spotify.");
+  render();
+}
+
 /* ---------- Démarrage ---------- */
 (async()=>{
   let wasRefreshing=false;
@@ -4048,6 +4160,7 @@ addEventListener("pagehide",pauseOnFullClose);
   await handleCallback();
   if(connected()){loadSpotifySdk();initPlayer();pollPlayback()}
   show("home");
+  handleImport209().catch(()=>{});
   if(wasRefreshing&&connected()&&collabSaved()){
     collabStart(true).then(sess=>{if(sess)toast("Session collaborative reprise : "+sess.code)}).catch(()=>{});
   }
