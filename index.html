@@ -201,29 +201,29 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 #animBar{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;z-index:5}
 #animBar button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:9px 14px;font-weight:700;cursor:pointer;backdrop-filter:blur(12px)}
 .sceneDance{background:radial-gradient(circle at 50% 40%,#3d0a4e,#0d0218 72%)}
-.sceneDance::after{content:"🪩";position:absolute;left:50%;top:13%;font-size:120px;transform:translateX(-50%);animation:crownFloat 1s ease-in-out infinite alternate}
+
 .sceneFly{background:linear-gradient(#7ec8e3,#1d4e7a)}
-.sceneFly::after{content:"✈️ ☁️ ☁️";position:absolute;left:0;right:0;top:18%;text-align:center;font-size:90px;animation:waveMove 2s ease-in-out infinite alternate}
+
 .sceneTime{background:radial-gradient(circle at 50% 40%,#263238,#07090c 72%)}
-.sceneTime::after{content:"⏰";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);animation:phoneBuzz .3s linear infinite}
+
 .sceneAngel{background:radial-gradient(circle at 50% 32%,#f5e6c8,#7a5a1e 60%,#1c1204)}
-.sceneAngel::after{content:"👼 ✨";position:absolute;left:0;right:0;top:14%;text-align:center;font-size:110px;animation:crownFloat 1.8s ease-in-out infinite alternate}
+
 .sceneDevil{background:radial-gradient(circle at 50% 40%,#4e0a0a,#120202 72%)}
-.sceneDevil::after{content:"😈";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);animation:heartBeat 1s ease-in-out infinite}
+
 .sceneGhost{background:linear-gradient(#10131f,#232a45)}
-.sceneGhost::after{content:"👻";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);opacity:.9;animation:crownFloat 2.2s ease-in-out infinite alternate}
+
 .sceneDiamond{background:radial-gradient(circle at 50% 38%,#123a4e,#041018 72%)}
-.sceneDiamond::after{content:"💎";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);animation:twinkle 1s ease-in-out infinite alternate}
+
 .sceneParty2{background:radial-gradient(circle at 50% 40%,#4e2a0a,#180a02 72%)}
-.sceneParty2::after{content:"🎉 🥂 🎉";position:absolute;left:0;right:0;top:15%;text-align:center;font-size:90px;animation:moneyFall 1.2s ease-in-out infinite alternate}
+
 .sceneSnow{background:linear-gradient(#b8d4e8,#5e84a6)}
-.sceneSnow::before{content:"❄️ ❄️ ❄️ ❄️ ❄️";position:absolute;inset:6vh 0 auto;text-align:center;font-size:56px;letter-spacing:6vw;animation:rainFall 1.6s linear infinite}
+
 .sceneRose{background:radial-gradient(circle at 50% 40%,#4e0a24,#16030c 72%)}
-.sceneRose::after{content:"🌹";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);animation:crownFloat 1.7s ease-in-out infinite alternate}
+
 .sceneMic{background:radial-gradient(circle at 50% 40%,#2a2a3d,#0a0a12 72%)}
-.sceneMic::after{content:"🎤";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);animation:phoneBuzz .5s linear infinite}
+
 .sceneLightning{background:linear-gradient(#1a1a2e,#2e2e52)}
-.sceneLightning::after{content:"⚡";position:absolute;left:50%;top:12%;font-size:140px;transform:translateX(-50%);animation:twinkle .35s steps(2) infinite}
+
 
 #animFx{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
 .fxFlash{position:absolute;inset:0;background:#fff;animation:fxFlash .28s ease-out forwards}
@@ -236,40 +236,60 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 @keyframes fxConf{to{transform:translateY(112vh) rotate(720deg);opacity:.2}}
 .fxGlowBall{position:absolute;width:34vmin;height:34vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55),transparent 70%);animation:fxBall 1.4s ease-out forwards}
 @keyframes fxBall{0%{transform:scale(.3);opacity:0}40%{opacity:1}100%{transform:scale(1.7);opacity:0}}
+
+.sceneHeart{background:radial-gradient(circle at 50% 45%,#8e1546,#16030d 72%)}
+.sceneFire{background:radial-gradient(circle at 50% 85%,#ff6a00,#7a1400 45%,#140202 78%)}
+.sceneStars{background:radial-gradient(circle at 72% 20%,#3b3a7a,#050514 68%)}
+.sceneStars::before{content:"";position:absolute;inset:0;background:radial-gradient(2px 2px at 12% 22%,#fff,transparent),radial-gradient(2px 2px at 34% 12%,#fff,transparent),radial-gradient(3px 3px at 58% 30%,#fff,transparent),radial-gradient(2px 2px at 78% 16%,#fff,transparent),radial-gradient(2px 2px at 88% 42%,#fff,transparent),radial-gradient(2px 2px at 22% 48%,#fff,transparent)}
+.sceneMoney{background:radial-gradient(circle at 50% 40%,#14532d,#04150c 72%)}
+.sceneSun{background:radial-gradient(circle at 50% 28%,#ffd60a,#c2410c 55%,#1c0703)}
+.sceneSea{background:linear-gradient(#062a44,#0e7490)}
+.sceneCrown{background:radial-gradient(circle at 50% 32%,#854d0e,#140d02 72%)}
+.sceneDance{background:radial-gradient(circle at 50% 38%,#701a75,#0d0218 72%)}
+.sceneFly{background:linear-gradient(#38bdf8,#1e3a5f)}
+.sceneAngel,.sceneDevil,.sceneGhost{background:radial-gradient(circle at 50% 40%,#334155,#05070d 72%)}
+.sceneDiamond{background:radial-gradient(circle at 50% 38%,#155e75,#041018 72%)}
+.sceneParty2{background:radial-gradient(circle at 50% 40%,#9a3412,#180a02 72%)}
+.sceneSnow{background:linear-gradient(#7dd3fc,#334155)}
+.sceneRose{background:radial-gradient(circle at 50% 40%,#881337,#16030c 72%)}
+.sceneMic{background:radial-gradient(circle at 50% 40%,#312e81,#070714 72%)}
+.sceneLightning{background:linear-gradient(#1e1b4b,#312e81)}
+#animLyrics.calm #animWord{transition:opacity .5s}
+#animLyrics.calm .fxFlash{display:none}
 #animClose{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:5;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:10px 16px;font-weight:700;cursor:pointer;backdrop-filter:blur(12px)}
 .sceneMap{background:radial-gradient(circle at 50% 42%,#1d4e5e,#07131c 70%)}
 .sceneMap::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:64px 64px;transform:perspective(500px) rotateX(38deg) scale(1.6)}
-.sceneMap::after{content:"📍";position:absolute;left:50%;top:26%;font-size:90px;transform:translateX(-50%);animation:pinDrop .7s cubic-bezier(.2,1.8,.4,1)}
+
 @keyframes pinDrop{0%{transform:translateX(-50%) translateY(-160px)}100%{transform:translateX(-50%) translateY(0)}}
 .sceneHeart{background:radial-gradient(circle at 50% 45%,#5e1030,#12040c 72%)}
-.sceneHeart::after{content:"❤️";position:absolute;left:50%;top:24%;font-size:110px;transform:translateX(-50%);animation:heartBeat .8s ease-in-out infinite}
+
 @keyframes heartBeat{50%{transform:translateX(-50%) scale(1.22)}}
 .sceneFire{background:linear-gradient(#1a0505,#3d0a02)}
-.sceneFire::after{content:"🔥";position:absolute;left:50%;bottom:18%;font-size:150px;transform:translateX(-50%);animation:flame .5s ease-in-out infinite alternate}
+
 @keyframes flame{to{transform:translateX(-50%) scale(1.12) rotate(2deg)}}
 .sceneRain{background:linear-gradient(#0b1c2c,#132f45)}
 .sceneRain::before{content:"";position:absolute;inset:-40px;background:repeating-linear-gradient(105deg,transparent 0 34px,rgba(160,210,255,.5) 34px 36px,transparent 36px 70px);animation:rainFall .55s linear infinite}
 @keyframes rainFall{to{transform:translateY(70px)}}
 .sceneStars{background:radial-gradient(circle at 70% 22%,#2b2a5e,#050514 70%)}
-.sceneStars::before{content:"✨ 🌙 ⭐ ✨";position:absolute;inset:8vh 0 auto;text-align:center;font-size:64px;letter-spacing:8vw;animation:twinkle 1.4s ease-in-out infinite alternate}
+
 @keyframes twinkle{to{opacity:.45;transform:scale(1.06)}}
 .sceneMoney{background:radial-gradient(circle at 50% 40%,#0d3b22,#04150c 72%)}
-.sceneMoney::after{content:"💸 💶 💸";position:absolute;left:0;right:0;top:16%;text-align:center;font-size:80px;animation:moneyFall 1.6s ease-in-out infinite alternate}
+
 @keyframes moneyFall{to{transform:translateY(46px) rotate(-3deg)}}
 .sceneRoad{background:linear-gradient(#0a0f1e 55%,#151515 55%)}
 .sceneRoad::before{content:"";position:absolute;left:50%;bottom:0;width:34vw;height:46vh;transform:translateX(-50%) perspective(300px) rotateX(52deg);background:repeating-linear-gradient(#fff 0 34px,transparent 34px 74px) center/10px 100% no-repeat,#222;animation:roadMove .5s linear infinite}
 @keyframes roadMove{to{background-position:center 74px,center}}
 .sceneSun{background:radial-gradient(circle at 50% 30%,#ffcf5c,#b33a1e 58%,#2a0a12)}
-.sceneSun::after{content:"☀️";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);animation:sunSpin 9s linear infinite}
+
 @keyframes sunSpin{to{transform:translateX(-50%) rotate(360deg)}}
 .sceneSea{background:linear-gradient(#062a44,#0a5e7a)}
-.sceneSea::after{content:"🌊";position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:150px;animation:waveMove 1.8s ease-in-out infinite alternate}
+
 @keyframes waveMove{to{transform:translateX(36px)}}
 .sceneCrown{background:radial-gradient(circle at 50% 35%,#4a3503,#140d02 72%)}
-.sceneCrown::after{content:"👑";position:absolute;left:50%;top:15%;font-size:120px;transform:translateX(-50%);animation:crownFloat 1.6s ease-in-out infinite alternate}
+
 @keyframes crownFloat{to{transform:translateX(-50%) translateY(22px) rotate(-4deg)}}
 .scenePhone{background:radial-gradient(circle at 50% 40%,#23304d,#070b16 72%)}
-.scenePhone::after{content:"📱";position:absolute;left:50%;top:16%;font-size:110px;transform:translateX(-50%);animation:phoneBuzz .18s linear infinite}
+
 @keyframes phoneBuzz{25%{transform:translateX(calc(-50% - 4px)) rotate(-2deg)}75%{transform:translateX(calc(-50% + 4px)) rotate(2deg)}}
 
 
@@ -760,7 +780,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v55";
+const APP_VERSION="v56";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -2593,7 +2613,7 @@ $("#miniPlay").onclick=()=>ctl("toggle");$("#miniNext").onclick=()=>ctl("next");
 $("#btnPlay").onclick=()=>ctl("toggle");$("#btnNext").onclick=()=>ctl("next");$("#btnPrev").onclick=()=>ctl("prev");
 $("#btnShuffle").onclick=()=>setShuffle(!(S.demo.on?S.demo.shuffle:S.pb.shuffle));
 $("#btnRepeat").onclick=cycleRepeat;$("#btnLike").onclick=toggleLike;
-$("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=showLyrics;const bs=$("#btnSleep");if(bs)bs.onclick=showSleep;const ba=$("#btnAnimLyrics");if(ba)ba.onclick=showAnimLyrics;let _animOffset=+(localStorage.getItem("animOffset")||0);
+$("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=showLyrics;const bs=$("#btnSleep");if(bs)bs.onclick=showSleep;const ba=$("#btnAnimLyrics");if(ba)ba.onclick=showAnimLyrics;let _animOffset=+(localStorage.getItem("animOffset")||0.7);
  const updOff=()=>{const o=$("#animOffset");if(o)o.textContent="Sync "+(_animOffset>0?"+":"")+_animOffset.toFixed(1).replace(".",",")+" s"};
  const am=$("#animMinus");if(am)am.onclick=()=>{_animOffset=Math.round((_animOffset-.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
  const ap=$("#animPlus");if(ap)ap.onclick=()=>{_animOffset=Math.round((_animOffset+.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
@@ -4657,7 +4677,9 @@ async function showAnimLyrics(){
     }
     lineEl.textContent=l.txt;nextEl.textContent=lines[cur+1]?lines[cur+1].txt:"";
   };
-  clearInterval(_animTimer);tick();_animTimer=setInterval(tick,120);clearInterval(window._animFxTimer);window._animFxTimer=setInterval(()=>{if(box.classList.contains("open")&&Math.random()<.55)animRandomFx()},2600);
+  clearInterval(_animTimer);tick();_animTimer=setInterval(tick,120);const span=Math.max(30,(lines[lines.length-1].at-lines[0].at));const density=lines.reduce((a,l)=>a+l.words.length,0)/span;
+  const energetic=density>1.55;box.classList.toggle("calm",!energetic);
+  clearInterval(window._animFxTimer);window._animFxTimer=setInterval(()=>{if(box.classList.contains("open")&&Math.random()<(energetic?.6:.18))animRandomFx()},energetic?2200:5200);
 }
 async function handleAmbiance(){
   const amb=new URLSearchParams(location.search).get("ambiance");
