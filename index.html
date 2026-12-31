@@ -270,6 +270,20 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 #nowMenu.open{display:flex}
 #nowMenu button{background:rgba(255,255,255,.09);border:0;color:#fff;border-radius:14px;padding:12px 14px;text-align:left;font-weight:700;cursor:pointer}
 #nowMenu button.on{background:#30d158;color:#04150c}
+
+#dinner{position:fixed;inset:0;z-index:88;display:none;overflow:hidden;background:#0a0a10;color:#fff}
+#dinner.open{display:block}
+#dinnerBg{position:absolute;inset:-8%;background-size:cover;background-position:center;filter:blur(70px) saturate(1.4) brightness(.55);transform:scale(1.15)}
+#dinnerWrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:5vh 6vw;text-align:center}
+#vinyl{width:min(52vmin,420px);height:min(52vmin,420px);border-radius:50%;background:radial-gradient(circle,#111 0 18%,#1c1c22 19% 24%,#0c0c10 25% 100%);box-shadow:0 30px 90px rgba(0,0,0,.65),inset 0 0 0 2px rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;animation:vinylSpin 14s linear infinite}
+#vinyl.paused{animation-play-state:paused}
+@keyframes vinylSpin{to{transform:rotate(360deg)}}
+#vinyl img{width:46%;height:46%;border-radius:50%;object-fit:cover;box-shadow:0 0 0 6px rgba(255,255,255,.12)}
+#dinnerTitle{font-size:clamp(26px,4.6vw,52px);font-weight:900;letter-spacing:-.02em;line-height:1.08;max-width:90vw}
+#dinnerArtist{font-size:clamp(16px,2.4vw,26px);opacity:.75;font-weight:650}
+#dinnerBar{display:flex;gap:12px;align-items:center}
+#dinnerBar button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:13px 20px;font-weight:800;cursor:pointer;backdrop-filter:blur(14px);font-size:16px}
+#dinnerClose{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:3;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:10px 16px;font-weight:700;cursor:pointer}
 #animClose{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:5;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:10px 16px;font-weight:700;cursor:pointer;backdrop-filter:blur(12px)}
 .sceneMap{background:radial-gradient(circle at 50% 42%,#1d4e5e,#07131c 70%)}
 .sceneMap::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:64px 64px;transform:perspective(500px) rotateX(38deg) scale(1.6)}
@@ -752,12 +766,13 @@ html,body{overscroll-behavior-y:none}
 <button id="btnAnimLyrics">Paroles animées</button>
 <button id="btnKaraokeMenu">Karaoké</button>
 <button id="btnSleep">Minuteur sommeil</button>
-<button id="btnAutomixToggle">AutoMix</button>
+<button id="btnAutomixToggle">AutoMix</button><button id="btnDinner">Mode repas chill</button>
 </div>
   </div>
 </section>
 
 
+<section id="dinner"><div id="dinnerBg"></div><button id="dinnerClose">Fermer</button><div id="dinnerWrap"><div id="vinyl"><img id="dinnerArt" alt=""></div><div><div id="dinnerTitle"></div><div id="dinnerArtist"></div></div><div id="dinnerBar"><button id="dinnerPrev">⏮</button><button id="dinnerPlay">⏯</button><button id="dinnerNext">⏭</button><button id="dinnerCalme">Ambiance calme</button></div></div></section>
 <section id="animLyrics"><div id="animScene"></div><div id="animFx"></div><div id="animWord"></div><div id="animLine"></div><div id="animNext"></div><button id="animClose">Fermer</button><div id="animBar"><button id="animMinus">−0,3 s</button><button id="animOffset">Sync 0,0 s</button><button id="animPlus">+0,3 s</button><button id="animKaraoke">Karaoké</button></div></section>
 <section id="party" aria-label="Mode soirée">
   <div id="partyBg"></div><div id="partyShade"></div>
@@ -801,7 +816,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v60";
+const APP_VERSION="v61";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -2646,7 +2661,13 @@ $("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=s
  const ap=$("#animPlus");if(ap)ap.onclick=()=>{_animOffset=Math.round((_animOffset+.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
  updOff();
  const ak=$("#animKaraoke");if(ak)ak.onclick=()=>{const b=$("#animLyrics");b.classList.toggle("karaoke");ak.textContent=b.classList.contains("karaoke")?"Animé":"Karaoké"};
- const ac=$("#animClose");if(ac)ac.onclick=()=>{$("#animLyrics").classList.remove("open");clearInterval(_animTimer);clearInterval(window._animFxTimer)};$("#btnQueue").onclick=showQueue;
+ const bd=$("#btnDinner");if(bd)bd.onclick=openDinner;
+const dc=$("#dinnerClose");if(dc)dc.onclick=()=>{$("#dinner").classList.remove("open");clearInterval(_dinnerTimer)};
+const dp=$("#dinnerPlay");if(dp)dp.onclick=()=>{ctl(S.pb.playing?"pause":"play");setTimeout(dinnerSync,600)};
+const dn=$("#dinnerNext");if(dn)dn.onclick=()=>{ctl("next");setTimeout(dinnerSync,900)};
+const dv=$("#dinnerPrev");if(dv)dv.onclick=()=>{ctl("previous");setTimeout(dinnerSync,900)};
+const dca=$("#dinnerCalme");if(dca)dca.onclick=()=>{playAmbiance("calme");setTimeout(dinnerSync,1500)};
+const ac=$("#animClose");if(ac)ac.onclick=()=>{$("#animLyrics").classList.remove("open");clearInterval(_animTimer);clearInterval(window._animFxTimer)};$("#btnQueue").onclick=showQueue;
 $("#seek").addEventListener("change",e=>{const dur=S.demo.on?(S.pb.track?S.pb.track.duration_ms:0):S.pb.duration;seekTo(dur*e.target.value/1000)});
 $("#vol").value=Math.round(S.userVol*100);
 $("#vol").addEventListener("change",e=>setVolume(+e.target.value));
@@ -4716,6 +4737,21 @@ async function showAnimLyrics(){
   clearInterval(_animTimer);tick();_animTimer=setInterval(tick,120);const span=Math.max(30,(lines[lines.length-1].at-lines[0].at));const density=lines.reduce((a,l)=>a+l.words.length,0)/span;
   const energetic=density>1.55;box.classList.toggle("calm",!energetic);
   clearInterval(window._animFxTimer);window._animFxTimer=setInterval(()=>{if(box.classList.contains("open")&&Math.random()<(energetic?.6:.18))animRandomFx()},energetic?2200:5200);
+}
+
+let _dinnerTimer=null;
+function dinnerSync(){
+  const t=S.pb.track;if(!t)return;
+  const art=t.album&&t.album.images&&t.album.images[0]?t.album.images[0].url:"";
+  $("#dinnerArt").src=art;$("#dinnerBg").style.backgroundImage=art?`url(${art})`:"";
+  $("#dinnerTitle").textContent=t.name;$("#dinnerArtist").textContent=artistOf(t);
+  $("#vinyl").classList.toggle("paused",!S.pb.playing);
+  $("#dinnerPlay").textContent=S.pb.playing?"⏸ Pause":"▶ Lecture";
+}
+function openDinner(){
+  if(!S.pb.track){toast("Lance un titre ou une ambiance calme d'abord.");playAmbiance("calme");return}
+  $("#dinner").classList.add("open");dinnerSync();
+  clearInterval(_dinnerTimer);_dinnerTimer=setInterval(dinnerSync,1500);
 }
 async function handleAmbiance(){
   const amb=new URLSearchParams(location.search).get("ambiance");
