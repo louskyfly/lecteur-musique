@@ -840,7 +840,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v66";
+const APP_VERSION="v67";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1511,7 +1511,7 @@ async function viewHome(){
     loadHomeExtras();
   };
   if(S.playlists.length){renderHome();
-    if(Date.now()-(S.homeAt||0)>60000)loadHome().then(()=>{if(S.view==="home")renderHome()}).catch(()=>{});
+    if(Date.now()-(S.homeAt||0)>15000)loadHome().then(()=>{if(S.view==="home")renderHome()}).catch(()=>{});
     return;
   }
   const cache=store.get("homeCache",null);
@@ -1594,7 +1594,7 @@ async function doSearch(q){
   if(!connected()){box.innerHTML='<p class="empty">Connecte Spotify dans Réglages pour chercher.</p>';return}
   box.innerHTML='<div class="spin"></div>';
   try{
-    const d=await api(`/search?q=${encodeURIComponent(q)}&type=track,album,artist,playlist&limit=20`);
+    const d=await api(`/search?q=${encodeURIComponent(q)}&type=track,album,artist,playlist&limit=10`);
     const tracks=(d.tracks&&d.tracks.items||[]).filter(Boolean);
     const albums=(d.albums&&d.albums.items||[]).filter(Boolean);
     const artists=(d.artists&&d.artists.items||[]).filter(Boolean);
