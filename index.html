@@ -2758,7 +2758,7 @@ $("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=s
  const ap=$("#animPlus");if(ap)ap.onclick=()=>{_animOffset=Math.round((_animOffset+.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
  updOff();
  const ak=$("#animKaraoke");if(ak)ak.onclick=()=>{const b=$("#animLyrics");b.classList.toggle("karaoke");ak.textContent=b.classList.contains("karaoke")?"Animé":"Karaoké"};
- const br=$("#btnRemote");if(br)br.onclick=showRemote;remoteListen();
+ const br=$("#btnRemote");if(br)br.onclick=showRemote;setTimeout(remoteListen,2500);
 const bc=$("#btnChill");if(bc)bc.onclick=openChill;
 const cc=$("#chillClose");if(cc)cc.onclick=()=>{$("#chill").classList.remove("open");clearInterval(_chillTimer)};
 const cp=$("#chillPlay");if(cp)cp.onclick=()=>{ctl("toggle");setTimeout(chillSync,600)};
@@ -4878,7 +4878,7 @@ if(!_remoteCode){_remoteCode=Array.from(crypto.getRandomValues(new Uint8Array(6)
 async function remoteListen(){
   if(_remoteClient)return;
   try{
-    _remoteClient=await mqttClient(BROKERS[0],"lm-remote-"+_remoteCode+"-"+Math.random().toString(36).slice(2,7),
+    _remoteClient=await mqttClient(COLLAB_BROKERS[0],"lm-remote-"+_remoteCode+"-"+Math.random().toString(36).slice(2,7),
       "lou-lecteur-remote/v1/"+_remoteCode,{onMessage:m=>{
         if(!m||m.type!=="cmd")return;
         if(m.cmd==="lyrics")showAnimLyrics();
@@ -4892,7 +4892,7 @@ async function remoteListen(){
   }catch(e){}
 }
 async function remoteSend(code,cmd){
-  const c=await mqttClient(BROKERS[0],"lm-send-"+Math.random().toString(36).slice(2,9),
+  const c=await mqttClient(COLLAB_BROKERS[0],"lm-send-"+Math.random().toString(36).slice(2,9),
     "lou-lecteur-remote/v1/"+code,{onMessage:()=>{}});
   setTimeout(()=>{c.publish("lou-lecteur-remote/v1/"+code,JSON.stringify({type:"cmd",cmd}),{qos:1});
     setTimeout(()=>c.end(true),700)},900);
