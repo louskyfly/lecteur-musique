@@ -224,6 +224,18 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 .sceneMic::after{content:"🎤";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);animation:phoneBuzz .5s linear infinite}
 .sceneLightning{background:linear-gradient(#1a1a2e,#2e2e52)}
 .sceneLightning::after{content:"⚡";position:absolute;left:50%;top:12%;font-size:140px;transform:translateX(-50%);animation:twinkle .35s steps(2) infinite}
+
+#animFx{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.fxFlash{position:absolute;inset:0;background:#fff;animation:fxFlash .28s ease-out forwards}
+@keyframes fxFlash{0%{opacity:.85}100%{opacity:0}}
+.fxLine{position:absolute;height:3px;border-radius:99px;background:linear-gradient(90deg,transparent,#fff,transparent);animation:fxLine .7s ease-out forwards}
+@keyframes fxLine{0%{transform:translateX(-30vw) rotate(var(--r));opacity:0}30%{opacity:1}100%{transform:translateX(110vw) rotate(var(--r));opacity:0}}
+.fxRing{position:absolute;left:50%;top:46%;width:60px;height:60px;border:4px solid rgba(255,255,255,.9);border-radius:50%;transform:translate(-50%,-50%);animation:fxRing .9s ease-out forwards}
+@keyframes fxRing{to{width:78vmin;height:78vmin;opacity:0;border-width:1px}}
+.fxConfetti{position:absolute;top:-4vh;width:10px;height:16px;border-radius:3px;animation:fxConf 1.6s ease-in forwards}
+@keyframes fxConf{to{transform:translateY(112vh) rotate(720deg);opacity:.2}}
+.fxGlowBall{position:absolute;width:34vmin;height:34vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55),transparent 70%);animation:fxBall 1.4s ease-out forwards}
+@keyframes fxBall{0%{transform:scale(.3);opacity:0}40%{opacity:1}100%{transform:scale(1.7);opacity:0}}
 #animClose{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:5;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:10px 16px;font-weight:700;cursor:pointer;backdrop-filter:blur(12px)}
 .sceneMap{background:radial-gradient(circle at 50% 42%,#1d4e5e,#07131c 70%)}
 .sceneMap::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:64px 64px;transform:perspective(500px) rotateX(38deg) scale(1.6)}
@@ -705,7 +717,7 @@ html,body{overscroll-behavior-y:none}
 </section>
 
 
-<section id="animLyrics"><div id="animScene"></div><div id="animWord"></div><div id="animLine"></div><div id="animNext"></div><button id="animClose">Fermer</button><div id="animBar"><button id="animMinus">−0,3 s</button><button id="animOffset">Sync 0,0 s</button><button id="animPlus">+0,3 s</button></div></section>
+<section id="animLyrics"><div id="animScene"></div><div id="animFx"></div><div id="animWord"></div><div id="animLine"></div><div id="animNext"></div><button id="animClose">Fermer</button><div id="animBar"><button id="animMinus">−0,3 s</button><button id="animOffset">Sync 0,0 s</button><button id="animPlus">+0,3 s</button></div></section>
 <section id="party" aria-label="Mode soirée">
   <div id="partyBg"></div><div id="partyShade"></div>
   <canvas class="edgeLights left" id="partyLightL" aria-hidden="true"></canvas>
@@ -748,7 +760,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v54";
+const APP_VERSION="v55";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -2586,7 +2598,7 @@ $("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=s
  const am=$("#animMinus");if(am)am.onclick=()=>{_animOffset=Math.round((_animOffset-.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
  const ap=$("#animPlus");if(ap)ap.onclick=()=>{_animOffset=Math.round((_animOffset+.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
  updOff();
- const ac=$("#animClose");if(ac)ac.onclick=()=>{$("#animLyrics").classList.remove("open");clearInterval(_animTimer)};$("#btnQueue").onclick=showQueue;
+ const ac=$("#animClose");if(ac)ac.onclick=()=>{$("#animLyrics").classList.remove("open");clearInterval(_animTimer);clearInterval(window._animFxTimer)};$("#btnQueue").onclick=showQueue;
 $("#seek").addEventListener("change",e=>{const dur=S.demo.on?(S.pb.track?S.pb.track.duration_ms:0):S.pb.duration;seekTo(dur*e.target.value/1000)});
 $("#vol").value=Math.round(S.userVol*100);
 $("#vol").addEventListener("change",e=>setVolume(+e.target.value));
@@ -4597,6 +4609,16 @@ const ANIM_SCENES=[
  [/nuit|midnight|minuit|soir/,"sceneStars"]
 ];
 let _animTimer=null;
+
+function animRandomFx(){
+  const fx=$("#animFx");if(!fx)return;
+  const kind=Math.floor(Math.random()*5);
+  if(kind===0){const d=document.createElement("div");d.className="fxFlash";fx.appendChild(d);setTimeout(()=>d.remove(),350)}
+  else if(kind===1){for(let i=0;i<6;i++){const d=document.createElement("div");d.className="fxLine";d.style.top=(8+Math.random()*80)+"vh";d.style.left="0";d.style.width=(24+Math.random()*36)+"vw";d.style.setProperty("--r",(-14+Math.random()*28)+"deg");d.style.animationDelay=(i*.06)+"s";fx.appendChild(d);setTimeout(()=>d.remove(),1200)}}
+  else if(kind===2){const d=document.createElement("div");d.className="fxRing";fx.appendChild(d);setTimeout(()=>d.remove(),950)}
+  else if(kind===3){const cols=["#ff3b6b","#ffd60a","#30d158","#0a84ff","#bf5af2"];for(let i=0;i<26;i++){const d=document.createElement("div");d.className="fxConfetti";d.style.left=Math.random()*100+"vw";d.style.background=cols[i%5];d.style.animationDelay=(Math.random()*.35)+"s";fx.appendChild(d);setTimeout(()=>d.remove(),2200)}}
+  else{const d=document.createElement("div");d.className="fxGlowBall";d.style.left=(12+Math.random()*60)+"vw";d.style.top=(8+Math.random()*50)+"vh";fx.appendChild(d);setTimeout(()=>d.remove(),1500)}
+}
 async function showAnimLyrics(){
   const t=S.pb.track;if(!t){toast("Lance un titre d'abord.");return}
   const box=$("#animLyrics"),scene=$("#animScene"),wordEl=$("#animWord"),lineEl=$("#animLine"),nextEl=$("#animNext");
@@ -4609,7 +4631,7 @@ async function showAnimLyrics(){
     if(d.syncedLyrics)lines=d.syncedLyrics.split("\n").map(l=>{const m=l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);return m?{at:(+m[1])*60+(+m[2]),txt:m[3]}:null}).filter(x=>x&&x.txt);
   }catch(e){}
   if(!lines.length){wordEl.textContent="Paroles introuvables";lineEl.textContent="Essaie un autre titre.";return}
-  lines.forEach((l,i)=>{l.end=(lines[i+1]?lines[i+1].at:l.at+4);l.words=l.txt.split(/\s+/).filter(Boolean);l.w=l.words.map(w=>Math.max(2,w.length));l.wtot=l.w.reduce((a,b)=>a+b,0)});
+  lines.forEach((l,i)=>{const nxt=lines[i+1]?lines[i+1].at:l.at+4;l.end=Math.min(nxt,l.at+Math.max(1.6,l.txt.length*.085));l.words=l.txt.split(/\s+/).filter(Boolean);l.w=l.words.map(w=>Math.max(2,w.length));l.wtot=l.w.reduce((a,b)=>a+b,0)});
   let lastWord="";
   const tick=()=>{
     if(!box.classList.contains("open")){clearInterval(_animTimer);return}
@@ -4635,7 +4657,7 @@ async function showAnimLyrics(){
     }
     lineEl.textContent=l.txt;nextEl.textContent=lines[cur+1]?lines[cur+1].txt:"";
   };
-  clearInterval(_animTimer);tick();_animTimer=setInterval(tick,160);
+  clearInterval(_animTimer);tick();_animTimer=setInterval(tick,120);clearInterval(window._animFxTimer);window._animFxTimer=setInterval(()=>{if(box.classList.contains("open")&&Math.random()<.55)animRandomFx()},2600);
 }
 async function handleAmbiance(){
   const amb=new URLSearchParams(location.search).get("ambiance");
