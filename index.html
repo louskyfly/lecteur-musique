@@ -849,7 +849,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v73";
+const APP_VERSION="v74";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -2758,7 +2758,7 @@ $("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=s
  const ap=$("#animPlus");if(ap)ap.onclick=()=>{_animOffset=Math.round((_animOffset+.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
  updOff();
  const ak=$("#animKaraoke");if(ak)ak.onclick=()=>{const b=$("#animLyrics");b.classList.toggle("karaoke");ak.textContent=b.classList.contains("karaoke")?"Animé":"Karaoké"};
- const br=$("#btnRemote");if(br)br.onclick=showRemote;setTimeout(remoteListen,2500);
+ const br=$("#btnRemote");if(br)br.onclick=()=>{showRemote();presenceStart();setTimeout(drawScreens,400)};setTimeout(()=>{remoteListen();presenceStart()},2500);
 const bc=$("#btnChill");if(bc)bc.onclick=openChill;
 const cc=$("#chillClose");if(cc)cc.onclick=()=>{$("#chill").classList.remove("open");clearInterval(_chillTimer)};
 const cp=$("#chillPlay");if(cp)cp.onclick=()=>{ctl("toggle");setTimeout(chillSync,600)};
@@ -4898,17 +4898,41 @@ async function remoteSend(code,cmd){
     setTimeout(()=>c.end(true),700)},900);
   toast("Commande envoyée à l'autre écran.");
 }
+
+let _presenceClient=null;const _screens={};
+async function presenceStart(){
+  if(_presenceClient)return;
+  try{
+    _presenceClient=await mqttClient(COLLAB_BROKERS[0],"lm-pres-"+Math.random().toString(36).slice(2,9),
+      "lou-lecteur-remote/v1/presence",{onMessage:m=>{
+        if(m&&m.type==="presence"&&m.code!==_remoteCode){_screens[m.code]={name:m.name||"Écran",at:Date.now()};drawScreens()}
+      }});
+    const beat=()=>{try{_presenceClient.publish("lou-lecteur-remote/v1/presence",
+      JSON.stringify({type:"presence",code:_remoteCode,name:/iPad/.test(navigator.userAgent)?"iPad":/iPhone|Android/.test(navigator.userAgent)?"Téléphone":"Écran"}),{qos:0})}catch(e){}};
+    setTimeout(beat,1200);setInterval(beat,8000);
+  }catch(e){}
+}
+function drawScreens(){
+  const box=$("#remoteScreens");if(!box)return;
+  const list=Object.entries(_screens).filter(([,v])=>Date.now()-v.at<25000);
+  box.innerHTML=list.length?list.map(([code,v])=>`<button class="item" data-screen="${code}"><span class="grow"><b>${esc(v.name)}</b><span>Contrôler cet écran</span></span></button>`).join("")
+    :'<p class="empty">Aucun autre écran vu pour le moment. Ouvre le lecteur sur la tablette, il apparaîtra tout seul.</p>';
+  box.querySelectorAll("[data-screen]").forEach(b=>b.onclick=()=>{
+    window._remoteTarget=b.dataset.screen;
+    box.querySelectorAll("[data-screen]").forEach(x=>x.style.outline="");
+    b.style.outline="2px solid #30d158";toast("Écran sélectionné. Touche une commande.");
+  });
+}
 function showRemote(){
   openSheet(`<h3>Télécommande écran</h3>
-  <p class="sheetSub">Sur l'écran à contrôler (tablette, télé), ce code s'affiche ici. Sur ton téléphone, entre ce code puis touche une commande.</p>
-  <p style="font-size:34px;font-weight:900;letter-spacing:.18em;text-align:center">${_remoteCode}</p>
-  <input id="remoteCodeInput" placeholder="Code de l'autre écran" style="text-transform:uppercase">
+  <p class="sheetSub">Tes autres écrans ouverts sur le lecteur apparaissent tout seuls. Touche-en un, puis une commande. Aucun code à taper.</p>
+  <div id="remoteScreens"></div>
   <div class="actions" style="flex-wrap:wrap;justify-content:center">
   ${[["lyrics","Paroles animées"],["karaoke","Karaoké"],["chill","Écran chill"],["toggle","Lecture / pause"],["next","Suivant"],["prev","Précédent"],["close","Fermer l'écran"]].map(([c,l])=>`<button class="btn ghost" data-remote="${c}">${l}</button>`).join("")}
   </div>`);
   document.querySelectorAll("[data-remote]").forEach(b=>b.onclick=()=>{
-    const code=($("#remoteCodeInput").value||"").trim().toUpperCase();
-    if(code.length<4){toast("Entre le code affiché sur l'autre écran.");return}
+    const code=window._remoteTarget||"";
+    if(!code){toast("Touche d'abord l'écran à contrôler dans la liste.");return}
     remoteSend(code,b.dataset.remote);
   });
 }
