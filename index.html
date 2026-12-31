@@ -645,7 +645,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v44";
+const APP_VERSION="v45";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1810,16 +1810,40 @@ function viewSettings(){
 }
 
 /* ---------- Lecture ---------- */
+// Spotify peut lister une enceinte Bluetooth (ex. JBL) avec is_restricted :
+// visible, mais impossible à lancer/transférer via l'API. Ce n'est pas un
+// appareil Spotify Connect ; le son passe par la sortie audio de l'iPad.
+const devRestricted=x=>!!(x&&x.is_restricted);
+function spotifyErrFr(e,devName){
+  const m=String((e&&e.message)||"");
+  if(e&&e.status===404)return "Spotify ne voit plus cet appareil actif. Ouvre Spotify dessus, ou joue ici : le son sortira sur la sortie de l'iPad (ta JBL si elle est connectée).";
+  if(e&&(e.status===403||/restricted|not.*control|premium/i.test(m)))
+    return (devName?devName+" : ":"")+"Spotify ne laisse pas lancer la musique dessus depuis le lecteur (enceinte Bluetooth ou appareil restreint). Joue ici : le son sortira sur la sortie de l'iPad, donc sur ta JBL si elle est connectée.";
+  if(e&&e.status===429)return "Spotify demande une petite pause (trop de demandes). Réessaie dans quelques secondes.";
+  if(/failed to fetch|network/i.test(m))return "Pas de connexion à Spotify. Vérifie le Wi-Fi, puis réessaie.";
+  return m||"Spotify a refusé, sans dire pourquoi. Réessaie, ou joue ici.";
+}
+async function playHere(){
+  // Jouer dans cette page : le son suit la sortie audio de l'appareil
+  // (JBL Bluetooth connectée à l'iPad, AirPlay, haut-parleurs).
+  if(S.player&&S.player.activateElement)await S.player.activateElement().catch(()=>{});
+  if(!S.deviceId)throw new Error("Le lecteur de cette page n'est pas prêt. Ferme et rouvre le lecteur, puis réessaie.");
+  const list=S.seq.list||[],idx=S.seq.idx||0;
+  if(list.length&&list[idx]){await playOnDevice(S.deviceId,list,idx,S.seq.contextUri);return}
+  if(S.pb.track){await api("/me/player",{method:"PUT",body:JSON.stringify({device_ids:[S.deviceId],play:true})});return}
+  throw new Error("Choisis d'abord un titre : il jouera ici, et le son sortira sur ta JBL si elle est la sortie de l'iPad.");
+}
 async function targetDevice(){
   const premium=S.user&&S.user.product==="premium";
   if(premium&&S.deviceId)return S.deviceId;
   try{
     const d=await api("/me/player/devices");
     const devs=(d&&d.devices)||[];
-    const activeOther=devs.find(x=>x.is_active&&x.id!==S.deviceId);
+    const usable=devs.filter(x=>!devRestricted(x));
+    const activeOther=usable.find(x=>x.is_active&&x.id!==S.deviceId);
     if(activeOther)return activeOther.id;
     if(S.deviceId)return S.deviceId;
-    if(devs[0])return devs[0].id;
+    if(usable[0])return usable[0].id;
   }catch(e){if(S.deviceId)return S.deviceId;throw e}
   throw new Error("Aucun appareil Spotify trouvé. Premium requis pour lire ici, sinon ouvre Spotify sur un appareil.");
 }
@@ -1854,7 +1878,7 @@ async function playbackRefused(e,tracks,idx,contextUri){
   if(e.status!==403&&e.status!==404){toast(e.message);return}
   try{
     const d=await api("/me/player/devices");
-    const others=((d&&d.devices)||[]).filter(x=>x.id!==S.deviceId);
+    const others=((d&&d.devices)||[]).filter(x=>x.id!==S.deviceId&&!devRestricted(x));
     const active=others.find(x=>x.is_active);
     if(active){
       await playOnDevice(active.id,tracks,idx,contextUri);
@@ -1864,21 +1888,23 @@ async function playbackRefused(e,tracks,idx,contextUri){
     }
     if(others.length){
       openSheet(`<h3>Où jouer la musique ?</h3>
-        <p class="sub">Sans Spotify Premium, elle ne peut pas jouer dans cette page. Un toucher sur un appareil et elle démarre dessus, contrôlable depuis ici.</p>
+        <p class="sub">Spotify Connect : un toucher et elle démarre sur cet appareil. Une enceinte Bluetooth comme ta JBL n'est pas Spotify Connect : pour elle, joue ici, le son sortira sur la sortie de l'iPad.</p>
+        ${S.deviceId?`<button class="item" data-playhere="1">${icon("devices")} Jouer ici <span>sortie iPad · JBL si connectée</span></button>`:""}
         ${others.map(x=>`<button class="item" data-playdev="${esc(x.id)}">${icon("devices")} ${esc(x.name)} <span>${esc(x.type||"")}</span></button>`).join("")}`);
+      const ph=$("#sheet [data-playhere]");if(ph)ph.onclick=async()=>{closeSheet();try{await playHere();S.pb.playing=true;S.pb.at=Date.now();renderPlayback();toast("Lecture ici : le son sort sur la sortie de l'iPad (JBL si connectée)");setTimeout(pollPlayback,700)}catch(e2){toast(spotifyErrFr(e2))}};
       $("#sheet").querySelectorAll("[data-playdev]").forEach(b=>b.onclick=async()=>{
         closeSheet();
         const t=tracks&&tracks[idx||0];if(t){S.loadingTrack=t.id;setTrack(t);renderPlayback()}
         try{
           await playOnDevice(b.dataset.playdev,tracks,idx,contextUri);
           S.loadingTrack=null;S.pb.playing=true;S.pb.at=Date.now();renderPlayback();setTimeout(pollPlayback,700);
-        }catch(e2){S.loadingTrack=null;renderPlayback();toast("Spotify a refusé aussi sur cet appareil : "+e2.message)}
+        }catch(e2){S.loadingTrack=null;renderPlayback();toast(spotifyErrFr(e2,b.textContent.trim()))}
       });
       return;
     }
   }catch(e2){/* message simple ci-dessous */}
   S.pb.playing=false;renderPlayback();
-  toast("Lecture refusée par Spotify. Sans Premium, ouvre Spotify sur ton téléphone ou ton PC, puis touche le titre : elle partira dessus.");
+  toast(spotifyErrFr(e));
 }
 async function playTrackUri(uri,ctx,idx){
   if(S.demo.on){const i=DEMO.findIndex(t=>t.uri===uri);demoStart(i<0?0:i);return}
@@ -2288,17 +2314,21 @@ function btSectionHTML(){
   const btn=(canPicker||canRemote)
     ? `<button class="btBtn" id="btPicker"><span class="devIco">${icon("devices")}</span><span class="grow">Choisir la sortie audio<span>AirPlay ou enceinte Bluetooth déjà appairée${avail===false?" · aucune sortie détectée pour l'instant":""}</span></span></button>`
     : `<button class="btBtn" disabled><span class="devIco">${icon("devices")}</span><span class="grow">Choisir la sortie audio<span>Pas disponible dans ce navigateur : utilise le centre de contrôle de l'iPad.</span></span></button>`;
-  return `<div class="btSec"><h4>Sortie audio de l'iPad</h4>
-  <p class="btDiff">Enceinte Bluetooth = le son de cet iPad sort sur l'enceinte. Spotify Connect ci-dessus = la musique joue sur un autre appareil Spotify. Une page web ne peut ni ouvrir les Réglages Bluetooth ni appairer une enceinte à ta place.</p>
+  const here=(connected()&&!S.demo.on)?`<button class="btBtn" id="btPlayHere" style="margin-bottom:8px"><span class="devIco">${icon("play")}</span><span class="grow">Jouer ici, son sur la JBL<span>La musique joue dans cette page et sort sur la sortie audio de l'iPad. C'est le bon geste pour une enceinte Bluetooth.</span></span></button>`:"";
+  return `<div class="btSec"><h4>Enceinte Bluetooth / AirPlay (sortie de l'iPad)</h4>
+  <p class="btDiff"><b>Ta JBL n'est pas un appareil Spotify Connect</b> : Spotify peut la montrer dans la liste, mais il refuse de lancer la musique dessus depuis le lecteur. Le bon geste : la JBL connectée à l'iPad, puis « Jouer ici » — le son sort sur la JBL. Spotify Connect ci-dessus, c'est autre chose : la musique joue sur un téléphone, un PC ou une enceinte connectée Spotify.</p>
+  ${here}
   ${btn}
   <ol class="btGuide">
     <li>Allume ta <b>JBL Go 4</b>, puis appuie sur son bouton <b>Bluetooth</b> jusqu'à ce que le voyant clignote.</li>
     <li>Sur l'iPad : <b>Réglages &gt; Bluetooth</b>, puis touche <b>JBL Go 4</b> dans la liste.</li>
-    <li>Reviens ici : le son du lecteur sortira sur l'enceinte.</li>
-    <li>Ensuite, pour changer de sortie, c'est dans le <b>centre de contrôle</b> de l'iPad, en haut à droite du lecteur audio.</li>
+    <li>Déjà connectée ? Vérifie dans le <b>centre de contrôle</b> de l'iPad, lecteur audio en haut à droite, que <b>JBL Go 4</b> est bien la sortie choisie.</li>
+    <li>Reviens ici et touche <b>Jouer ici, son sur la JBL</b> (ou lance un titre normalement) : le son sortira sur l'enceinte.</li>
   </ol></div>`;
 }
 function bindBtSection(){
+  const h=$("#btPlayHere");
+  if(h)h.onclick=async()=>{try{await playHere();closeSheet();S.pb.playing=true;S.wantPlaying=true;S.pb.at=Date.now();renderPlayback();toast("Lecture ici : le son sort sur la sortie de l'iPad (JBL si connectée)");setTimeout(pollPlayback,700)}catch(e){toast(spotifyErrFr(e))}};
   const b=$("#btPicker");if(!b)return;
   b.onclick=()=>{
     const a=$("#msAnchor");
@@ -2318,13 +2348,32 @@ async function showDevices(){
   openSheet('<h3>Appareils</h3><div class="spin"></div>');
   try{
     const d=await api("/me/player/devices"),devs=(d&&d.devices)||[];
-    openSheet(`<h3>Appareils</h3><p class="sheetSub">Choisis où la musique joue.</p>${devs.length?devs.map(x=>`<button class="item ${x.is_active?"on":""}" data-dev="${esc(x.id)}"><span class="devIco">${icon("devices")}</span><span class="grow"><b>${esc(x.name)}</b><span>${esc(DEV_TYPE[x.type]||x.type||"Appareil")}${x.id===S.deviceId?" · cette page":""}${x.is_active?" · en lecture ici":""}</span></span>${x.is_active?`<span class="devCheck">${icon("check")}</span>`:""}</button>`).join(""):'<p class="empty">Aucun appareil. Ouvre Spotify sur ton téléphone ou ton PC.</p>'}${btSectionHTML()}`);
+    const row=x=>{
+      const local=x.id===S.deviceId,restr=devRestricted(x)&&!local;
+      const sub=local?"Cette page · le son sort sur la sortie de l'iPad (JBL si connectée)"
+        :restr?"Visible par Spotify, mais pas lançable depuis le lecteur · enceinte Bluetooth ou appareil restreint, voir ci-dessous"
+        :(DEV_TYPE[x.type]||x.type||"Appareil")+" · Spotify Connect, un toucher lance dessus";
+      return `<button class="item ${x.is_active?"on":""}" ${restr?`data-devrestr="${esc(x.name)}"`:`data-dev="${esc(x.id)}" data-devname="${esc(x.name)}"`} style="${restr?"opacity:.72":""}"><span class="devIco">${icon("devices")}</span><span class="grow"><b>${esc(x.name)}</b><span>${esc(sub)}${x.is_active?" · en lecture":""}</span></span>${x.is_active?`<span class="devCheck">${icon("check")}</span>`:""}</button>`;
+    };
+    openSheet(`<h3>Appareils</h3><p class="sheetSub">Spotify Connect : choisis où la musique joue. Pour ta JBL Bluetooth, c'est la section du bas.</p>${devs.length?devs.map(row).join(""):'<p class="empty">Aucun appareil Spotify Connect. Ouvre Spotify sur ton téléphone ou ton PC, ou joue ici pour ta JBL.</p>'}${btSectionHTML()}`);
     bindBtSection();
-    $("#sheet").querySelectorAll("[data-dev]").forEach(b=>b.onclick=async()=>{
-      try{await api("/me/player",{method:"PUT",body:JSON.stringify({device_ids:[b.dataset.dev],play:S.pb.playing})});closeSheet();toast("Lecture transférée");setTimeout(pollPlayback,800)}
-      catch(e){toast(e.message)}
+    $("#sheet").querySelectorAll("[data-devrestr]").forEach(b=>b.onclick=()=>{
+      toast(b.dataset.devrestr+" : Spotify la montre mais refuse de lancer dessus depuis le lecteur. Touche « Jouer ici, son sur la JBL » ci-dessous.");
+      const h=$("#btPlayHere");if(h)h.scrollIntoView({behavior:"smooth",block:"center"});
     });
-  }catch(e){openSheet(`<h3>Appareils</h3><p class="empty">${esc(e.message)}</p>${btSectionHTML()}`);bindBtSection()}
+    $("#sheet").querySelectorAll("[data-dev]").forEach(b=>b.onclick=async()=>{
+      const name=b.dataset.devname||"Cet appareil";
+      try{
+        if(b.dataset.dev===S.deviceId){await playHere();toast("Lecture ici : le son sort sur la sortie de l'iPad (JBL si connectée)")}
+        else{
+          // play:true dès qu'un titre est connu, sinon le transfert seul ne lance rien.
+          await api("/me/player",{method:"PUT",body:JSON.stringify({device_ids:[b.dataset.dev],play:!!(S.pb.track||S.pb.playing)})});
+          toast(S.pb.track?("Lecture sur "+name):("Prêt sur "+name+" : touche un titre, il partira dessus"));
+        }
+        closeSheet();setTimeout(pollPlayback,800);
+      }catch(e){toast(spotifyErrFr(e,name))}
+    });
+  }catch(e){openSheet(`<h3>Appareils</h3><p class="empty">${esc(spotifyErrFr(e))}</p>${btSectionHTML()}`);bindBtSection()}
 }
 function qRowHTML(t,i,cur){
   return `<div class="qRow ${cur?"cur":""}" data-qrow="${i}">
