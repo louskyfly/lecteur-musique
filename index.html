@@ -2665,7 +2665,7 @@ $("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=s
 const dc=$("#dinnerClose");if(dc)dc.onclick=()=>{$("#dinner").classList.remove("open");clearInterval(_dinnerTimer)};
 const dp=$("#dinnerPlay");if(dp)dp.onclick=()=>{ctl(S.pb.playing?"pause":"play");setTimeout(dinnerSync,600)};
 const dn=$("#dinnerNext");if(dn)dn.onclick=()=>{ctl("next");setTimeout(dinnerSync,900)};
-const dv=$("#dinnerPrev");if(dv)dv.onclick=()=>{ctl("previous");setTimeout(dinnerSync,900)};
+const dv=$("#dinnerPrev");if(dv)dv.onclick=()=>{ctl("prev");setTimeout(dinnerSync,900)};
 const dca=$("#dinnerCalme");if(dca)dca.onclick=()=>{playAmbiance("calme");setTimeout(dinnerSync,1500)};
 const ac=$("#animClose");if(ac)ac.onclick=()=>{$("#animLyrics").classList.remove("open");clearInterval(_animTimer);clearInterval(window._animFxTimer)};$("#btnQueue").onclick=showQueue;
 $("#seek").addEventListener("change",e=>{const dur=S.demo.on?(S.pb.track?S.pb.track.duration_ms:0):S.pb.duration;seekTo(dur*e.target.value/1000)});
