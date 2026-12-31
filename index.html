@@ -284,6 +284,22 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 #dinnerBar{display:flex;gap:12px;align-items:center}
 #dinnerBar button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:13px 20px;font-weight:800;cursor:pointer;backdrop-filter:blur(14px);font-size:16px}
 #dinnerClose{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:3;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:10px 16px;font-weight:700;cursor:pointer}
+
+#chill{position:fixed;inset:0;z-index:88;display:none;overflow:hidden;background:#08080d;color:#fff}
+#chill.open{display:block}
+#chillBg{position:absolute;inset:-10%;background-size:cover;background-position:center;filter:blur(90px) saturate(1.5) brightness(.5);transform:scale(1.2);transition:background-image 1s}
+#chillWrap{position:relative;z-index:2;height:100%;display:flex;align-items:center;justify-content:center;gap:5vw;padding:6vh 7vw}
+#chillArt{width:min(58vmin,520px);height:min(58vmin,520px);border-radius:28px;object-fit:cover;box-shadow:0 40px 110px rgba(0,0,0,.7)}
+#chillInfo{max-width:38vw}
+#chillTitle{font-size:clamp(30px,4.6vw,64px);font-weight:900;letter-spacing:-.03em;line-height:1.05}
+#chillArtist{margin-top:14px;font-size:clamp(17px,2.4vw,30px);opacity:.72;font-weight:650}
+#chillBar{display:flex;gap:14px;margin-top:36px;align-items:center}
+#chillBar button{width:58px;height:58px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);backdrop-filter:blur(16px);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#chillBar button svg{width:24px;height:24px}
+#chillCalme{width:auto!important;border-radius:99px!important;padding:0 22px;font-weight:800;font-size:15px}
+#chillClose{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#chillClose svg{width:20px;height:20px}
+@media(max-width:760px){#chillWrap{flex-direction:column;text-align:center}#chillInfo{max-width:90vw}#chillBar{justify-content:center}}
 #animClose{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:5;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:10px 16px;font-weight:700;cursor:pointer;backdrop-filter:blur(12px)}
 .sceneMap{background:radial-gradient(circle at 50% 42%,#1d4e5e,#07131c 70%)}
 .sceneMap::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:64px 64px;transform:perspective(500px) rotateX(38deg) scale(1.6)}
@@ -766,12 +782,13 @@ html,body{overscroll-behavior-y:none}
 <button id="btnAnimLyrics">Paroles animées</button>
 <button id="btnKaraokeMenu">Karaoké</button>
 <button id="btnSleep">Minuteur sommeil</button>
-<button id="btnAutomixToggle">AutoMix</button>
+<button id="btnAutomixToggle">AutoMix</button><button id="btnChill">Écran chill télé</button>
 </div>
   </div>
 </section>
 
 
+<section id="chill"><div id="chillBg"></div><button id="chillClose" aria-label="Fermer"><svg class="ic"><use href="#i-x"/></svg></button><div id="chillWrap"><img id="chillArt" alt=""><div id="chillInfo"><div id="chillTitle"></div><div id="chillArtist"></div><div id="chillBar"><button id="chillPrev" aria-label="Précédent"><svg class="ic"><use href="#i-prev"/></svg></button><button id="chillPlay" aria-label="Lecture pause"></button><button id="chillNext" aria-label="Suivant"><svg class="ic"><use href="#i-next"/></svg></button><button id="chillCalme">Ambiance calme</button></div></div></div></section>
 <section id="animLyrics"><div id="animScene"></div><div id="animFx"></div><div id="animWord"></div><div id="animLine"></div><div id="animNext"></div><button id="animClose">Fermer</button><div id="animBar"><button id="animMinus">−0,3 s</button><button id="animOffset">Sync 0,0 s</button><button id="animPlus">+0,3 s</button><button id="animKaraoke">Karaoké</button></div></section>
 <section id="party" aria-label="Mode soirée">
   <div id="partyBg"></div><div id="partyShade"></div>
@@ -815,7 +832,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v62";
+const APP_VERSION="v63";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -2660,7 +2677,13 @@ $("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=s
  const ap=$("#animPlus");if(ap)ap.onclick=()=>{_animOffset=Math.round((_animOffset+.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
  updOff();
  const ak=$("#animKaraoke");if(ak)ak.onclick=()=>{const b=$("#animLyrics");b.classList.toggle("karaoke");ak.textContent=b.classList.contains("karaoke")?"Animé":"Karaoké"};
- const ac=$("#animClose");if(ac)ac.onclick=()=>{$("#animLyrics").classList.remove("open");clearInterval(_animTimer);clearInterval(window._animFxTimer)};$("#btnQueue").onclick=showQueue;
+ const bc=$("#btnChill");if(bc)bc.onclick=openChill;
+const cc=$("#chillClose");if(cc)cc.onclick=()=>{$("#chill").classList.remove("open");clearInterval(_chillTimer)};
+const cp=$("#chillPlay");if(cp)cp.onclick=()=>{ctl("toggle");setTimeout(chillSync,600)};
+const cn=$("#chillNext");if(cn)cn.onclick=()=>{ctl("next");setTimeout(chillSync,900)};
+const cv=$("#chillPrev");if(cv)cv.onclick=()=>{ctl("prev");setTimeout(chillSync,900)};
+const cca=$("#chillCalme");if(cca)cca.onclick=()=>{playAmbiance("calme");setTimeout(chillSync,1600)};
+const ac=$("#animClose");if(ac)ac.onclick=()=>{$("#animLyrics").classList.remove("open");clearInterval(_animTimer);clearInterval(window._animFxTimer)};$("#btnQueue").onclick=showQueue;
 $("#seek").addEventListener("change",e=>{const dur=S.demo.on?(S.pb.track?S.pb.track.duration_ms:0):S.pb.duration;seekTo(dur*e.target.value/1000)});
 $("#vol").value=Math.round(S.userVol*100);
 $("#vol").addEventListener("change",e=>setVolume(+e.target.value));
@@ -4732,6 +4755,21 @@ async function showAnimLyrics(){
   clearInterval(window._animFxTimer);window._animFxTimer=setInterval(()=>{if(box.classList.contains("open")&&Math.random()<(energetic?.6:.18))animRandomFx()},energetic?2200:5200);
 }
 
+
+let _chillTimer=null;
+function chillSync(){
+  const t=S.pb.track;if(!t)return;
+  const art=t.album&&t.album.images&&t.album.images[0]?t.album.images[0].url:"";
+  if($("#chillArt").src!==art)$("#chillArt").src=art;
+  $("#chillBg").style.backgroundImage=art?`url(${art})`:"";
+  $("#chillTitle").textContent=t.name;$("#chillArtist").textContent=artistOf(t);
+  $("#chillPlay").innerHTML=icon(S.pb.playing?"pause":"play");
+}
+function openChill(){
+  if(!S.pb.track){toast("Lance un titre d'abord, ou l'ambiance calme.");playAmbiance("calme");return}
+  $("#chill").classList.add("open");chillSync();
+  clearInterval(_chillTimer);_chillTimer=setInterval(chillSync,1500);
+}
 async function handleAmbiance(){
   const amb=new URLSearchParams(location.search).get("ambiance");
   if(!amb)return;
