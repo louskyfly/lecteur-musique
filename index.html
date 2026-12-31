@@ -185,6 +185,45 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 @keyframes animPop{0%{transform:scale(.6) rotate(-3deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
 #animLine{position:absolute;left:0;right:0;bottom:12vh;text-align:center;font-size:clamp(17px,3vw,26px);font-weight:700;opacity:.92;padding:0 6vw;z-index:3}
 #animNext{position:absolute;left:0;right:0;bottom:7vh;text-align:center;font-size:15px;opacity:.45;padding:0 6vw;z-index:3}
+
+#animWord.fx-slide{animation:animSlide .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes animSlide{0%{transform:translateX(-46vw) rotate(-4deg);opacity:0}100%{transform:none;opacity:1}}
+#animWord.fx-zoom{animation:animZoom .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes animZoom{0%{transform:scale(2.6);opacity:0;filter:blur(14px)}100%{transform:scale(1);opacity:1;filter:none}}
+#animWord.fx-drop{animation:animDrop .5s cubic-bezier(.3,1.8,.4,1)}
+@keyframes animDrop{0%{transform:translateY(-42vh) rotate(5deg);opacity:0}100%{transform:none;opacity:1}}
+#animWord.fx-spin{animation:animSpin .55s cubic-bezier(.2,1.4,.4,1)}
+@keyframes animSpin{0%{transform:rotate(-14deg) scale(.5);opacity:0}100%{transform:none;opacity:1}}
+#animWord.fx-glow{animation:animGlow .6s ease-out}
+@keyframes animGlow{0%{opacity:0;text-shadow:0 0 90px #fff,0 0 40px #7b5cff}100%{opacity:1}}
+#animWord .grp span{opacity:.32;transition:.18s;display:inline-block;margin:0 .14em}
+#animWord .grp span.on{opacity:1;transform:scale(1.16);color:#ffd60a}
+#animBar{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;z-index:5}
+#animBar button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:9px 14px;font-weight:700;cursor:pointer;backdrop-filter:blur(12px)}
+.sceneDance{background:radial-gradient(circle at 50% 40%,#3d0a4e,#0d0218 72%)}
+.sceneDance::after{content:"🪩";position:absolute;left:50%;top:13%;font-size:120px;transform:translateX(-50%);animation:crownFloat 1s ease-in-out infinite alternate}
+.sceneFly{background:linear-gradient(#7ec8e3,#1d4e7a)}
+.sceneFly::after{content:"✈️ ☁️ ☁️";position:absolute;left:0;right:0;top:18%;text-align:center;font-size:90px;animation:waveMove 2s ease-in-out infinite alternate}
+.sceneTime{background:radial-gradient(circle at 50% 40%,#263238,#07090c 72%)}
+.sceneTime::after{content:"⏰";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);animation:phoneBuzz .3s linear infinite}
+.sceneAngel{background:radial-gradient(circle at 50% 32%,#f5e6c8,#7a5a1e 60%,#1c1204)}
+.sceneAngel::after{content:"👼 ✨";position:absolute;left:0;right:0;top:14%;text-align:center;font-size:110px;animation:crownFloat 1.8s ease-in-out infinite alternate}
+.sceneDevil{background:radial-gradient(circle at 50% 40%,#4e0a0a,#120202 72%)}
+.sceneDevil::after{content:"😈";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);animation:heartBeat 1s ease-in-out infinite}
+.sceneGhost{background:linear-gradient(#10131f,#232a45)}
+.sceneGhost::after{content:"👻";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);opacity:.9;animation:crownFloat 2.2s ease-in-out infinite alternate}
+.sceneDiamond{background:radial-gradient(circle at 50% 38%,#123a4e,#041018 72%)}
+.sceneDiamond::after{content:"💎";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);animation:twinkle 1s ease-in-out infinite alternate}
+.sceneParty2{background:radial-gradient(circle at 50% 40%,#4e2a0a,#180a02 72%)}
+.sceneParty2::after{content:"🎉 🥂 🎉";position:absolute;left:0;right:0;top:15%;text-align:center;font-size:90px;animation:moneyFall 1.2s ease-in-out infinite alternate}
+.sceneSnow{background:linear-gradient(#b8d4e8,#5e84a6)}
+.sceneSnow::before{content:"❄️ ❄️ ❄️ ❄️ ❄️";position:absolute;inset:6vh 0 auto;text-align:center;font-size:56px;letter-spacing:6vw;animation:rainFall 1.6s linear infinite}
+.sceneRose{background:radial-gradient(circle at 50% 40%,#4e0a24,#16030c 72%)}
+.sceneRose::after{content:"🌹";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);animation:crownFloat 1.7s ease-in-out infinite alternate}
+.sceneMic{background:radial-gradient(circle at 50% 40%,#2a2a3d,#0a0a12 72%)}
+.sceneMic::after{content:"🎤";position:absolute;left:50%;top:14%;font-size:120px;transform:translateX(-50%);animation:phoneBuzz .5s linear infinite}
+.sceneLightning{background:linear-gradient(#1a1a2e,#2e2e52)}
+.sceneLightning::after{content:"⚡";position:absolute;left:50%;top:12%;font-size:140px;transform:translateX(-50%);animation:twinkle .35s steps(2) infinite}
 #animClose{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:5;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:10px 16px;font-weight:700;cursor:pointer;backdrop-filter:blur(12px)}
 .sceneMap{background:radial-gradient(circle at 50% 42%,#1d4e5e,#07131c 70%)}
 .sceneMap::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:64px 64px;transform:perspective(500px) rotateX(38deg) scale(1.6)}
@@ -666,7 +705,7 @@ html,body{overscroll-behavior-y:none}
 </section>
 
 
-<section id="animLyrics"><div id="animScene"></div><div id="animWord"></div><div id="animLine"></div><div id="animNext"></div><button id="animClose">Fermer</button></section>
+<section id="animLyrics"><div id="animScene"></div><div id="animWord"></div><div id="animLine"></div><div id="animNext"></div><button id="animClose">Fermer</button><div id="animBar"><button id="animMinus">−0,3 s</button><button id="animOffset">Sync 0,0 s</button><button id="animPlus">+0,3 s</button></div></section>
 <section id="party" aria-label="Mode soirée">
   <div id="partyBg"></div><div id="partyShade"></div>
   <canvas class="edgeLights left" id="partyLightL" aria-hidden="true"></canvas>
@@ -709,7 +748,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v52";
+const APP_VERSION="v53";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -2542,7 +2581,11 @@ $("#miniPlay").onclick=()=>ctl("toggle");$("#miniNext").onclick=()=>ctl("next");
 $("#btnPlay").onclick=()=>ctl("toggle");$("#btnNext").onclick=()=>ctl("next");$("#btnPrev").onclick=()=>ctl("prev");
 $("#btnShuffle").onclick=()=>setShuffle(!(S.demo.on?S.demo.shuffle:S.pb.shuffle));
 $("#btnRepeat").onclick=cycleRepeat;$("#btnLike").onclick=toggleLike;
-$("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=showLyrics;const bs=$("#btnSleep");if(bs)bs.onclick=showSleep;const ba=$("#btnAnimLyrics");if(ba)ba.onclick=showAnimLyrics;const ac=$("#animClose");if(ac)ac.onclick=()=>{$("#animLyrics").classList.remove("open");clearInterval(_animTimer)};$("#btnQueue").onclick=showQueue;
+$("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=showLyrics;const bs=$("#btnSleep");if(bs)bs.onclick=showSleep;const ba=$("#btnAnimLyrics");if(ba)ba.onclick=showAnimLyrics;const updOff=()=>{const o=$("#animOffset");if(o)o.textContent="Sync "+(_animOffset>0?"+":"")+_animOffset.toFixed(1).replace(".",",")+" s"};
+ const am=$("#animMinus");if(am)am.onclick=()=>{_animOffset=Math.round((_animOffset-.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
+ const ap=$("#animPlus");if(ap)ap.onclick=()=>{_animOffset=Math.round((_animOffset+.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
+ updOff();
+ const ac=$("#animClose");if(ac)ac.onclick=()=>{$("#animLyrics").classList.remove("open");clearInterval(_animTimer)};$("#btnQueue").onclick=showQueue;
 $("#seek").addEventListener("change",e=>{const dur=S.demo.on?(S.pb.track?S.pb.track.duration_ms:0):S.pb.duration;seekTo(dur*e.target.value/1000)});
 $("#vol").value=Math.round(S.userVol*100);
 $("#vol").addEventListener("change",e=>setVolume(+e.target.value));
@@ -4496,7 +4539,7 @@ async function showLyrics(){
     openSheet(`<h3>${esc(t.name)}</h3><p class="sheetSub">${esc(artistOf(t))} · paroles LRCLIB</p><div id="lyrBox">${lines.map((l,i)=>`<div class="lyrLine" data-lyr="${i}">${esc(l.txt)}</div>`).join("")}</div>`);
     clearInterval(_lyrTimer);
     const tick=()=>{const box=$("#lyrBox");if(!box){clearInterval(_lyrTimer);return}
-      const pos=curProgress()/1000;let cur=-1;lines.forEach((l,i)=>{if(l.at>=0&&pos>=l.at)cur=i});
+      const pos=curProgress()/1000+_animOffset;let cur=-1;lines.forEach((l,i)=>{if(l.at>=0&&pos>=l.at)cur=i});
       box.querySelectorAll(".lyrLine").forEach((el,i)=>el.classList.toggle("on",i===cur));
       const el=box.querySelector('[data-lyr="'+cur+'"]');if(el)el.scrollIntoView({block:"center",behavior:"smooth"})};
     tick();_lyrTimer=setInterval(tick,700);
@@ -4525,9 +4568,34 @@ const ANIM_SCENES=[
  [/soleil|sun|ete|été|summer|jour/,"sceneSun"],
  [/mer|ocean|océan|vague|sea|wave|plage/,"sceneSea"],
  [/roi|reine|couronne|king|queen|crown|boss/,"sceneCrown"],
- [/telephone|téléphone|phone|appel|call|message|sms/,"scenePhone"]
+ [/telephone|téléphone|phone|appel|call|message|sms/,"scenePhone"],
+ [/danse|dance|danser|bouge|move/,"sceneDance"],
+ [/avion|vole|voler|fly|voyage|partir|loin/,"sceneFly"],
+ [/temps|heure|time|minute|seconde|toujours|jamais|forever/,"sceneTime"],
+ [/ange|angel|paradis|heaven|dieu|god/,"sceneAngel"],
+ [/diable|demon|démon|devil|enfer|hell/,"sceneDevil"],
+ [/fantome|fantôme|ghost|ombre|shadow|disparait|disparaît/,"sceneGhost"],
+ [/diamant|diamond|brille|shine|or\b|gold/,"sceneDiamond"],
+ [/fete|fête|party|champagne|anniversaire|celebre|célèbre/,"sceneParty2"],
+ [/neige|snow|hiver|winter|froid|cold/,"sceneSnow"],
+ [/rose|fleur|flower|jardin/,"sceneRose"],
+ [/chante|chanson|musique|music|song|micro|voix/,"sceneMic"],
+ [/eclair|éclair|foudre|tonnerre|thunder|lightning|orage/,"sceneLightning"],
+ [/reve|rêve|dream|dors|dormir|sleep/,"sceneStars"],
+ [/guerre|war|bataille|combat|fight|tombe|fall/,"sceneFire"],
+ [/libre|liberte|liberté|free|freedom/,"sceneFly"],
+ [/seul|alone|solitude|personne/,"sceneGhost"],
+ [/yeux|regard|eyes|voir|see|regarde/,"sceneDiamond"],
+ [/main|hands|touche|touch|bras/,"sceneHeart"],
+ [/sourire|smile|rire|laugh|joie|happy/,"sceneSun"],
+ [/sang|blood|blesse|blessé|douleur|pain|hurt/,"sceneFire"],
+ [/vent|wind|souffle|air/,"sceneFly"],
+ [/terre|earth|monde|world|planete|planète/,"sceneMap"],
+ [/bebe|bébé|baby|fille|garcon|garçon|girl|boy/,"sceneHeart"],
+ [/rap|flow|mic|scene|scène|public/,"sceneMic"],
+ [/nuit|midnight|minuit|soir/,"sceneStars"]
 ];
-let _animTimer=null;
+let _animTimer=null,_animOffset=+(localStorage.getItem('animOffset')||0);
 async function showAnimLyrics(){
   const t=S.pb.track;if(!t){toast("Lance un titre d'abord.");return}
   const box=$("#animLyrics"),scene=$("#animScene"),wordEl=$("#animWord"),lineEl=$("#animLine"),nextEl=$("#animNext");
@@ -4540,17 +4608,25 @@ async function showAnimLyrics(){
     if(d.syncedLyrics)lines=d.syncedLyrics.split("\n").map(l=>{const m=l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);return m?{at:(+m[1])*60+(+m[2]),txt:m[3]}:null}).filter(x=>x&&x.txt);
   }catch(e){}
   if(!lines.length){wordEl.textContent="Paroles introuvables";lineEl.textContent="Essaie un autre titre.";return}
-  lines.forEach((l,i)=>{l.end=(lines[i+1]?lines[i+1].at:l.at+4);l.words=l.txt.split(/\s+/).filter(Boolean)});
+  lines.forEach((l,i)=>{l.end=(lines[i+1]?lines[i+1].at:l.at+4);l.words=l.txt.split(/\s+/).filter(Boolean);l.w=l.words.map(w=>Math.max(2,w.length));l.wtot=l.w.reduce((a,b)=>a+b,0)});
   let lastWord="";
   const tick=()=>{
     if(!box.classList.contains("open")){clearInterval(_animTimer);return}
-    const pos=curProgress()/1000;
+    const pos=curProgress()/1000+_animOffset;
     let cur=lines.findIndex(l=>pos>=l.at&&pos<l.end);
     if(cur<0){wordEl.textContent="♪";lineEl.textContent="";nextEl.textContent=lines[0]?lines[0].txt:"";return}
     const l=lines[cur],frac=Math.min(.999,Math.max(0,(pos-l.at)/Math.max(.1,l.end-l.at)));
-    const wi=Math.min(l.words.length-1,Math.floor(frac*l.words.length));
+    let acc=0,wi=l.words.length-1;for(let i=0;i<l.words.length;i++){acc+=l.w[i]/l.wtot;if(frac<acc){wi=i;break}}
     const w=l.words[wi]||"";
-    if(w!==lastWord){lastWord=w;wordEl.textContent=w;wordEl.classList.remove("pop");void wordEl.offsetWidth;wordEl.classList.add("pop");
+    const key=cur+":"+wi;
+    if(key!==lastWord){lastWord=key;
+      const groupMode=(cur%3===1)&&l.words.length>=3;
+      if(groupMode){const start=Math.max(0,Math.min(wi-1,l.words.length-4));const grp=l.words.slice(start,start+4);
+        wordEl.innerHTML='<span class="grp">'+grp.map((g,i)=>`<span class="${start+i===wi?"on":""}">${esc(g)}</span>`).join("")+'</span>';
+        wordEl.style.fontSize="clamp(30px,7vw,76px)";
+      }else{wordEl.textContent=w;wordEl.style.fontSize=""}
+      const fx=["pop","fx-slide","fx-zoom","fx-drop","fx-spin","fx-glow"][(cur+wi)%6];
+      wordEl.className="";void wordEl.offsetWidth;wordEl.classList.add(fx);
       const norm=w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
       const sc=ANIM_SCENES.find(([re])=>re.test(norm)||re.test(w.toLowerCase()));
       scene.className=sc?sc[1]:"";
