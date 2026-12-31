@@ -840,7 +840,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v65";
+const APP_VERSION="v66";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1594,13 +1594,20 @@ async function doSearch(q){
   if(!connected()){box.innerHTML='<p class="empty">Connecte Spotify dans Réglages pour chercher.</p>';return}
   box.innerHTML='<div class="spin"></div>';
   try{
-    const d=await api(`/search?q=${encodeURIComponent(q)}&type=${S.searchTab}&limit=10`);
-    const key=S.searchTab+"s",items=(d[key]&&d[key].items||[]).filter(Boolean);
-    if(items.length)saveSearchHistory(q);
-    if(S.searchTab==="track"){regTracks(items);box.innerHTML=items.map((t,i)=>trackRow(t,i,"search")).join("")||'<p class="empty">Rien trouvé.</p>'}
-    else if(S.searchTab==="album")box.innerHTML=`<div class="grid">${items.map(a=>`<button class="tile" data-open-album="${esc(a.id)}">${artHTML(a)}<b>${esc(a.name)}</b><span>${esc(artistOf(a))}</span></button>`).join("")}</div>`;
-    else if(S.searchTab==="artist")box.innerHTML=items.map(a=>`<button class="row" data-open-artist="${esc(a.id)}">${artHTML(a,100)}<span class="grow"><b>${esc(a.name)}</b><span>Artiste</span></span></button>`).join("");
-    else box.innerHTML=`<div class="grid">${items.map(playlistTile).join("")}</div>`;
+    const d=await api(`/search?q=${encodeURIComponent(q)}&type=track,album,artist,playlist&limit=20`);
+    const tracks=(d.tracks&&d.tracks.items||[]).filter(Boolean);
+    const albums=(d.albums&&d.albums.items||[]).filter(Boolean);
+    const artists=(d.artists&&d.artists.items||[]).filter(Boolean);
+    const playlists=(d.playlists&&d.playlists.items||[]).filter(Boolean);
+    if(tracks.length||playlists.length)saveSearchHistory(q);
+    regTracks(tracks);
+    const sec=(title,body)=>body?`<h2>${title}</h2>${body}`:"";
+    box.innerHTML=
+      sec("Playlists",playlists.length?`<div class="grid">${playlists.map(playlistTile).join("")}</div>`:"")+
+      sec("Titres",tracks.map((t,i)=>trackRow(t,i,"search")).join(""))+
+      sec("Albums",albums.length?`<div class="grid">${albums.map(a=>`<button class="tile" data-open-album="${esc(a.id)}">${artHTML(a)}<b>${esc(a.name)}</b><span>${esc(artistOf(a))}</span></button>`).join("")}</div>`:"")+
+      sec("Artistes",artists.map(a=>`<button class="row" data-open-artist="${esc(a.id)}">${artHTML(a,100)}<span class="grow"><b>${esc(a.name)}</b><span>Artiste</span></span></button>`).join(""))
+      ||'<p class="empty">Rien trouvé.</p>';
   }catch(e){box.innerHTML=`<div class="card banner">${esc(e.message)}</div>`}
 }
 async function openPlaylist(id){
