@@ -849,7 +849,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v70";
+const APP_VERSION="v71";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -4703,14 +4703,35 @@ function ambiancesHTML(){
 }
 
 let _lyrTimer=null,_sleepTimer=null;
+
+async function fetchLyricsData(t){
+  const dur=Math.round((t.duration_ms||0)/1000);
+  const clean=s=>(s||"").replace(/\s*[-–(].*$/,"").trim();
+  const tries=[
+    {track_name:t.name,artist_name:artistOf(t),album_name:(t.album&&t.album.name)||"",duration:dur},
+    {track_name:clean(t.name),artist_name:artistOf(t),duration:dur},
+    {track_name:clean(t.name),artist_name:(t.artists&&t.artists[0]&&t.artists[0].name)||artistOf(t)}
+  ];
+  for(const q0 of tries){
+    try{const r=await fetch("https://lrclib.net/api/get?"+new URLSearchParams(q0));
+      if(r.ok){const d=await r.json();if(d.syncedLyrics||d.plainLyrics)return d}}catch(e){}
+  }
+  try{
+    const q=new URLSearchParams({track_name:clean(t.name),artist_name:(t.artists&&t.artists[0]&&t.artists[0].name)||artistOf(t)});
+    const r=await fetch("https://lrclib.net/api/search?"+q);
+    if(r.ok){const arr=await r.json();
+      const cand=(arr||[]).filter(d=>d.syncedLyrics||d.plainLyrics)
+        .sort((a,b)=>Math.abs((a.duration||0)-dur)-Math.abs((b.duration||0)-dur));
+      if(cand.length)return cand[0];}
+  }catch(e){}
+  return null;
+}
 async function showLyrics(){
   const t=S.pb.track;if(!t){toast("Lance un titre d'abord.");return}
   openSheet('<h3>Paroles</h3><div class="spin"></div>');
   try{
-    const q=new URLSearchParams({track_name:t.name,artist_name:artistOf(t),album_name:(t.album&&t.album.name)||"",duration:Math.round((t.duration_ms||0)/1000)});
-    const r=await fetch("https://lrclib.net/api/get?"+q);
-    if(!r.ok)throw new Error("introuvable");
-    const d=await r.json();
+    const d=await fetchLyricsData(t);
+    if(!d)throw new Error("introuvable");
     let lines=[];
     if(d.syncedLyrics){lines=d.syncedLyrics.split("\n").map(l=>{const m=l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);return m?{at:(+m[1])*60+(+m[2]),txt:m[3]}:null}).filter(x=>x&&x.txt)}
     if(!lines.length&&d.plainLyrics)lines=d.plainLyrics.split("\n").filter(Boolean).map(txt=>({at:-1,txt}));
@@ -4791,9 +4812,7 @@ async function showAnimLyrics(){
   box.classList.add("open");wordEl.textContent="…";lineEl.textContent=t.name+" · "+artistOf(t);nextEl.textContent="";
   let lines=[];
   try{
-    const q=new URLSearchParams({track_name:t.name,artist_name:artistOf(t),album_name:(t.album&&t.album.name)||"",duration:Math.round((t.duration_ms||0)/1000)});
-    const r=await fetch("https://lrclib.net/api/get?"+q);if(!r.ok)throw 0;
-    const d=await r.json();
+    const d=await fetchLyricsData(t);if(!d)throw 0;
     if(d.syncedLyrics)lines=d.syncedLyrics.split("\n").map(l=>{const m=l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);return m?{at:(+m[1])*60+(+m[2]),txt:m[3]}:null}).filter(x=>x&&x.txt);
   }catch(e){}
   if(!lines.length){wordEl.textContent="Paroles introuvables";lineEl.textContent="Essaie un autre titre.";return}
