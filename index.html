@@ -308,6 +308,15 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 @keyframes lightDrift1{0%{transform:translate(0,0) scale(1)}50%{transform:translate(38vw,30vh) scale(1.45)}100%{transform:translate(12vw,8vh) scale(1.15)}}
 @keyframes lightDrift2{0%{transform:translate(0,0) scale(1.1)}50%{transform:translate(-36vw,-28vh) scale(1.5)}100%{transform:translate(-10vw,-6vh) scale(1.2)}}
 @keyframes lightDrift3{0%{transform:translate(0,0) scale(1);opacity:.45}50%{transform:translate(-28vw,-34vh) scale(1.6);opacity:.85}100%{transform:translate(16vw,-12vh) scale(1.2);opacity:.55}}
+
+.statsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0 22px}
+.statCard{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px}
+.statCard b{display:block;font-size:34px;letter-spacing:-.03em}
+.statCard span{opacity:.68;font-weight:650}
+.topArtist{display:flex;align-items:center;gap:12px;padding:9px 0}
+.topArtist img{width:46px;height:46px;border-radius:50%;object-fit:cover}
+.topBar{height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;flex:1}
+.topBar i{display:block;height:100%;background:#fa2d48;border-radius:99px}
 #animClose{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:5;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:10px 16px;font-weight:700;cursor:pointer;backdrop-filter:blur(12px)}
 .sceneMap{background:radial-gradient(circle at 50% 42%,#1d4e5e,#07131c 70%)}
 .sceneMap::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:64px 64px;transform:perspective(500px) rotateX(38deg) scale(1.6)}
@@ -840,7 +849,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v69";
+const APP_VERSION="v70";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1500,6 +1509,7 @@ async function viewHome(){
       ${S.needReconnect?`<div class="card banner">Pour afficher tes écoutes récentes ici, reconnecte Spotify une fois, nouvelle autorisation. <button class="btn ghost" data-reconnect="1" style="margin-top:10px">Reconnecter Spotify</button></div>`:""}
       <div class="quick">${quick}</div>
       ${ambiancesHTML()}
+      ${statsHTML()}
       ${radiosHTML()}
       ${gridSection("Écoutés récemment",S.recent.map((t,i)=>trackCard(t,i,"recent")))}
       ${gridSection("Tes playlists"+(S.playlists.length?" · "+S.playlists.length:""),pinnedFirst(S.playlists).map(playlistTile))}
@@ -2397,6 +2407,27 @@ async function addToQueue(t,front){
    plus une recherche Spotify par artiste de départ. Enchaînement
    infini : la file se remplit toute seule avant de se vider. */
 
+
+function statsHTML(){
+  if(!S.topTracks.length&&!S.recent.length)return "";
+  const counts={};
+  for(const t of [...S.topTracks,...S.recent,...S.likedRecent]){
+    const a=t.artists&&t.artists[0];if(!a)continue;
+    const k=a.id||a.name;counts[k]=counts[k]||{name:a.name,n:0,img:t.album&&t.album.images&&t.album.images[0]?t.album.images[0].url:""};
+    counts[k].n++;
+  }
+  const tops=Object.values(counts).sort((a,b)=>b.n-a.n).slice(0,5);
+  const max=tops.length?tops[0].n:1;
+  const mins=Math.round(S.topTracks.reduce((a,t)=>a+(t.duration_ms||0),0)/60000);
+  return `<h2>Tes stats d'écoute</h2>
+  <div class="statsGrid">
+    <div class="statCard"><b>${S.likedTotal||S.liked.length}</b><span>titres likés</span></div>
+    <div class="statCard"><b>${S.playlists.length}</b><span>playlists</span></div>
+    <div class="statCard"><b>${S.recent.length}</b><span>écoutes récentes</span></div>
+    <div class="statCard"><b>${mins} min</b><span>de tops du mois</span></div>
+  </div>
+  ${tops.map(a=>`<div class="topArtist">${a.img?`<img src="${esc(a.img)}" alt="">`:""}<b style="min-width:130px">${esc(a.name)}</b><div class="topBar"><i style="width:${Math.round(a.n/max*100)}%"></i></div><span>${a.n}</span></div>`).join("")}`;
+}
 function radiosHTML(){
   const seeds=[];const seen=new Set();
   for(const t of [...S.topTracks,...S.recent,...S.likedRecent]){
