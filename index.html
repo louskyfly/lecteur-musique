@@ -849,7 +849,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v71";
+const APP_VERSION="v72";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -4795,7 +4795,7 @@ const ANIM_SCENES=[
  [/rap|flow|mic|scene|scène|public/,"sceneMic"],
  [/nuit|midnight|minuit|soir/,"sceneStars"]
 ];
-let _animTimer=null;
+let _animTimer=null,_animTrackId=null;
 
 function animRandomFx(){
   const fx=$("#animFx");if(!fx)return;
@@ -4807,7 +4807,7 @@ function animRandomFx(){
   else{const d=document.createElement("div");d.className="fxGlowBall";d.style.left=(12+Math.random()*60)+"vw";d.style.top=(8+Math.random()*50)+"vh";fx.appendChild(d);setTimeout(()=>d.remove(),1500)}
 }
 async function showAnimLyrics(){
-  const t=S.pb.track;if(!t){toast("Lance un titre d'abord.");return}
+  const t=S.pb.track;_animTrackId=t?t.id:null;if(!t){toast("Lance un titre d'abord.");return}
   const box=$("#animLyrics"),scene=$("#animScene"),wordEl=$("#animWord"),lineEl=$("#animLine"),nextEl=$("#animNext");
   box.classList.add("open");wordEl.textContent="…";lineEl.textContent=t.name+" · "+artistOf(t);nextEl.textContent="";
   let lines=[];
@@ -4820,6 +4820,7 @@ async function showAnimLyrics(){
   let lastWord="";
   const tick=()=>{
     if(!box.classList.contains("open")){clearInterval(_animTimer);return}
+    if(S.pb.track&&S.pb.track.id!==_animTrackId){showAnimLyrics();return}
     const pos=curProgress()/1000+_animOffset;
     let cur=lines.findIndex(l=>pos>=l.at&&pos<l.end);
     if(cur<0){wordEl.textContent="♪";lineEl.textContent="";nextEl.textContent=lines[0]?lines[0].txt:"";return}
