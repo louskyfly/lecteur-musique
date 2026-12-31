@@ -1,4 +1,4 @@
-const CACHE = "lecteur-musique-v61";
+const CACHE = "lecteur-musique-v62";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon.svg",
   "apple-touch-icon.png", "icon-192.png", "icon-512.png", "favicon-32.png"];
 

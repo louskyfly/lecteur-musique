@@ -766,13 +766,12 @@ html,body{overscroll-behavior-y:none}
 <button id="btnAnimLyrics">Paroles animées</button>
 <button id="btnKaraokeMenu">Karaoké</button>
 <button id="btnSleep">Minuteur sommeil</button>
-<button id="btnAutomixToggle">AutoMix</button><button id="btnDinner">Mode repas chill</button>
+<button id="btnAutomixToggle">AutoMix</button>
 </div>
   </div>
 </section>
 
 
-<section id="dinner"><div id="dinnerBg"></div><button id="dinnerClose">Fermer</button><div id="dinnerWrap"><div id="vinyl"><img id="dinnerArt" alt=""></div><div><div id="dinnerTitle"></div><div id="dinnerArtist"></div></div><div id="dinnerBar"><button id="dinnerPrev">⏮</button><button id="dinnerPlay">⏯</button><button id="dinnerNext">⏭</button><button id="dinnerCalme">Ambiance calme</button></div></div></section>
 <section id="animLyrics"><div id="animScene"></div><div id="animFx"></div><div id="animWord"></div><div id="animLine"></div><div id="animNext"></div><button id="animClose">Fermer</button><div id="animBar"><button id="animMinus">−0,3 s</button><button id="animOffset">Sync 0,0 s</button><button id="animPlus">+0,3 s</button><button id="animKaraoke">Karaoké</button></div></section>
 <section id="party" aria-label="Mode soirée">
   <div id="partyBg"></div><div id="partyShade"></div>
@@ -816,7 +815,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v61";
+const APP_VERSION="v62";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -2661,13 +2660,7 @@ $("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=s
  const ap=$("#animPlus");if(ap)ap.onclick=()=>{_animOffset=Math.round((_animOffset+.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
  updOff();
  const ak=$("#animKaraoke");if(ak)ak.onclick=()=>{const b=$("#animLyrics");b.classList.toggle("karaoke");ak.textContent=b.classList.contains("karaoke")?"Animé":"Karaoké"};
- const bd=$("#btnDinner");if(bd)bd.onclick=openDinner;
-const dc=$("#dinnerClose");if(dc)dc.onclick=()=>{$("#dinner").classList.remove("open");clearInterval(_dinnerTimer)};
-const dp=$("#dinnerPlay");if(dp)dp.onclick=()=>{ctl(S.pb.playing?"pause":"play");setTimeout(dinnerSync,600)};
-const dn=$("#dinnerNext");if(dn)dn.onclick=()=>{ctl("next");setTimeout(dinnerSync,900)};
-const dv=$("#dinnerPrev");if(dv)dv.onclick=()=>{ctl("prev");setTimeout(dinnerSync,900)};
-const dca=$("#dinnerCalme");if(dca)dca.onclick=()=>{playAmbiance("calme");setTimeout(dinnerSync,1500)};
-const ac=$("#animClose");if(ac)ac.onclick=()=>{$("#animLyrics").classList.remove("open");clearInterval(_animTimer);clearInterval(window._animFxTimer)};$("#btnQueue").onclick=showQueue;
+ const ac=$("#animClose");if(ac)ac.onclick=()=>{$("#animLyrics").classList.remove("open");clearInterval(_animTimer);clearInterval(window._animFxTimer)};$("#btnQueue").onclick=showQueue;
 $("#seek").addEventListener("change",e=>{const dur=S.demo.on?(S.pb.track?S.pb.track.duration_ms:0):S.pb.duration;seekTo(dur*e.target.value/1000)});
 $("#vol").value=Math.round(S.userVol*100);
 $("#vol").addEventListener("change",e=>setVolume(+e.target.value));
@@ -4739,20 +4732,6 @@ async function showAnimLyrics(){
   clearInterval(window._animFxTimer);window._animFxTimer=setInterval(()=>{if(box.classList.contains("open")&&Math.random()<(energetic?.6:.18))animRandomFx()},energetic?2200:5200);
 }
 
-let _dinnerTimer=null;
-function dinnerSync(){
-  const t=S.pb.track;if(!t)return;
-  const art=t.album&&t.album.images&&t.album.images[0]?t.album.images[0].url:"";
-  $("#dinnerArt").src=art;$("#dinnerBg").style.backgroundImage=art?`url(${art})`:"";
-  $("#dinnerTitle").textContent=t.name;$("#dinnerArtist").textContent=artistOf(t);
-  $("#vinyl").classList.toggle("paused",!S.pb.playing);
-  $("#dinnerPlay").textContent=S.pb.playing?"⏸ Pause":"▶ Lecture";
-}
-function openDinner(){
-  if(!S.pb.track){toast("Lance un titre ou une ambiance calme d'abord.");playAmbiance("calme");return}
-  $("#dinner").classList.add("open");dinnerSync();
-  clearInterval(_dinnerTimer);_dinnerTimer=setInterval(dinnerSync,1500);
-}
 async function handleAmbiance(){
   const amb=new URLSearchParams(location.search).get("ambiance");
   if(!amb)return;
