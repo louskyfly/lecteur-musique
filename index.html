@@ -840,7 +840,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v68";
+const APP_VERSION="v69";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1500,6 +1500,7 @@ async function viewHome(){
       ${S.needReconnect?`<div class="card banner">Pour afficher tes écoutes récentes ici, reconnecte Spotify une fois, nouvelle autorisation. <button class="btn ghost" data-reconnect="1" style="margin-top:10px">Reconnecter Spotify</button></div>`:""}
       <div class="quick">${quick}</div>
       ${ambiancesHTML()}
+      ${radiosHTML()}
       ${gridSection("Écoutés récemment",S.recent.map((t,i)=>trackCard(t,i,"recent")))}
       ${gridSection("Tes playlists"+(S.playlists.length?" · "+S.playlists.length:""),pinnedFirst(S.playlists).map(playlistTile))}
       ${gridSection("Tes tops du mois",S.topTracks.map((t,i)=>trackCard(t,i,"tops")))}
@@ -1507,7 +1508,7 @@ async function viewHome(){
       ${gridSection("Artistes que tu suis",S.artists.map(a=>`<button class="tile round" data-open-artist="${esc(a.id)}">${artHTML(a,300)}<b>${esc(a.name)}</b><span>Artiste</span></button>`))}
       ${gridSection("Albums enregistrés",S.albums.map(a=>{window._objects=window._objects||{};window._objects[a.id]=a;return `<button class="tile" data-open-album="${esc(a.id)}">${artHTML(a,300)}<b>${esc(a.name)}</b><span>${esc(artistOf(a))}</span></button>`}))}
       <div class="actions"><button class="btn ghost" id="newPl">${icon("plus")} Nouvelle playlist</button></div>`;
-    const np=$("#newPl");if(np)np.onclick=createPlaylist;
+    const np=$("#newPl");if(np)np.onclick=createPlaylist;const srp=$("#saveRadioPlaylist");if(srp)srp.onclick=saveRadioPlaylist;document.querySelectorAll("[data-radio-seed]").forEach(b=>b.onclick=()=>{const t=window._radioSeeds[+b.dataset.radioSeed];if(t)startRadio(t,artistOf(t),[t])});
     loadHomeExtras();
   };
   if(S.playlists.length){renderHome();
@@ -2395,6 +2396,30 @@ async function addToQueue(t,front){
    du titre de départ, tops du mois, titres likés, écoutes récentes,
    plus une recherche Spotify par artiste de départ. Enchaînement
    infini : la file se remplit toute seule avant de se vider. */
+
+function radiosHTML(){
+  const seeds=[];const seen=new Set();
+  for(const t of [...S.topTracks,...S.recent,...S.likedRecent]){
+    const a=t.artists&&t.artists[0];if(!a||seen.has(a.id||a.name))continue;
+    seen.add(a.id||a.name);seeds.push(t);if(seeds.length>=4)break;
+  }
+  if(!seeds.length)return "";
+  window._radioSeeds=seeds;
+  return `<h2>Radios pour toi</h2><p class="sub">Basées sur tes tops, tes écoutes récentes et tes likés. Elles s'ajustent à ce que tu écoutes.</p><div class="grid">${seeds.map((t,i)=>`<button class="tile" data-radio-seed="${i}">${artHTML(t,300)}<b>Radio ${esc(artistOf(t))}</b><span>Enchaînement sans fin</span></button>`).join("")}</div>
+  <div class="actions"><button class="btn ghost" id="saveRadioPlaylist">Créer ma playlist Radio du moment</button></div>`;
+}
+async function saveRadioPlaylist(){
+  try{
+    toast("Je crée ta playlist Radio du moment…");
+    await loadHomeExtras();
+    const picks=radioScorePool([],[]).slice(0,40);
+    const me=S.user||await api("/me");
+    const pl=await api("/me/playlists",{method:"POST",body:JSON.stringify({name:"Radio du moment",description:"Playlist radio créée par ton lecteur, basée sur tes tops, récents et likés.",public:false})});
+    await api(`/playlists/${pl.id}/items`,{method:"POST",body:JSON.stringify({uris:picks.map(t=>t.uri)})});
+    S.playlists.unshift(pl);toast("Playlist « Radio du moment » créée avec "+picks.length+" titres.");
+    if(S.view==="home")viewHome();
+  }catch(e){toast("Playlist radio impossible : "+e.message)}
+}
 function radioScorePool(seedArtists,seedTracks){
   const seedIds=new Set((seedArtists||[]).map(a=>a.id||a.name));
   const inSeed=new Set((seedTracks||[]).map(t=>t.id));
