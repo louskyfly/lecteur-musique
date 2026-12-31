@@ -300,6 +300,14 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 #chillClose{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
 #chillClose svg{width:20px;height:20px}
 @media(max-width:760px){#chillWrap{flex-direction:column;text-align:center}#chillInfo{max-width:90vw}#chillBar{justify-content:center}}
+
+.chillLight{position:absolute;width:62vmin;height:62vmin;border-radius:50%;background-size:cover;background-position:center;filter:blur(80px) saturate(1.9) brightness(1.05);opacity:.75;mix-blend-mode:screen;pointer-events:none}
+#chillLight1{left:-8%;top:-12%;animation:lightDrift1 17s ease-in-out infinite alternate}
+#chillLight2{right:-10%;bottom:-16%;animation:lightDrift2 21s ease-in-out infinite alternate}
+#chillLight3{left:38%;top:52%;width:44vmin;height:44vmin;opacity:.5;animation:lightDrift3 13s ease-in-out infinite alternate}
+@keyframes lightDrift1{to{transform:translate(34vw,26vh) scale(1.25)}}
+@keyframes lightDrift2{to{transform:translate(-30vw,-24vh) scale(1.18)}}
+@keyframes lightDrift3{to{transform:translate(-22vw,-30vh) scale(1.35)}}
 #animClose{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:5;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:10px 16px;font-weight:700;cursor:pointer;backdrop-filter:blur(12px)}
 .sceneMap{background:radial-gradient(circle at 50% 42%,#1d4e5e,#07131c 70%)}
 .sceneMap::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:64px 64px;transform:perspective(500px) rotateX(38deg) scale(1.6)}
@@ -788,7 +796,7 @@ html,body{overscroll-behavior-y:none}
 </section>
 
 
-<section id="chill"><div id="chillBg"></div><button id="chillClose" aria-label="Fermer"><svg class="ic"><use href="#i-x"/></svg></button><div id="chillWrap"><img id="chillArt" alt=""><div id="chillInfo"><div id="chillTitle"></div><div id="chillArtist"></div><div id="chillBar"><button id="chillPrev" aria-label="Précédent"><svg class="ic"><use href="#i-prev"/></svg></button><button id="chillPlay" aria-label="Lecture pause"></button><button id="chillNext" aria-label="Suivant"><svg class="ic"><use href="#i-next"/></svg></button><button id="chillCalme">Ambiance calme</button></div></div></div></section>
+<section id="chill"><div id="chillBg"></div><div class="chillLight" id="chillLight1"></div><div class="chillLight" id="chillLight2"></div><div class="chillLight" id="chillLight3"></div><button id="chillClose" aria-label="Fermer"><svg class="ic"><use href="#i-x"/></svg></button><div id="chillWrap"><img id="chillArt" alt=""><div id="chillInfo"><div id="chillTitle"></div><div id="chillArtist"></div><div id="chillBar"><button id="chillPrev" aria-label="Précédent"><svg class="ic"><use href="#i-prev"/></svg></button><button id="chillPlay" aria-label="Lecture pause"></button><button id="chillNext" aria-label="Suivant"><svg class="ic"><use href="#i-next"/></svg></button><button id="chillCalme">Ambiance calme</button></div></div></div></section>
 <section id="animLyrics"><div id="animScene"></div><div id="animFx"></div><div id="animWord"></div><div id="animLine"></div><div id="animNext"></div><button id="animClose">Fermer</button><div id="animBar"><button id="animMinus">−0,3 s</button><button id="animOffset">Sync 0,0 s</button><button id="animPlus">+0,3 s</button><button id="animKaraoke">Karaoké</button></div></section>
 <section id="party" aria-label="Mode soirée">
   <div id="partyBg"></div><div id="partyShade"></div>
@@ -832,7 +840,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v64";
+const APP_VERSION="v65";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -4771,7 +4779,7 @@ function chillSync(){
   const t=S.pb.track;if(!t)return;
   const art=t.album&&t.album.images&&t.album.images[0]?t.album.images[0].url:"";
   if($("#chillArt").src!==art)$("#chillArt").src=art;
-  $("#chillBg").style.backgroundImage=art?`url(${art})`:"";
+  $("#chillBg").style.backgroundImage=art?`url(${art})`:"";document.querySelectorAll(".chillLight").forEach(el=>el.style.backgroundImage=art?`url(${art})`:"");
   $("#chillTitle").textContent=t.name;$("#chillArtist").textContent=artistOf(t);
   $("#chillPlay").innerHTML=icon(S.pb.playing?"pause":"play");
 }
