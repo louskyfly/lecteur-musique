@@ -645,14 +645,14 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v45";
+const APP_VERSION="v46";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
 const store={get(k,d){try{const v=localStorage.getItem("lm_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){localStorage.setItem("lm_"+k,JSON.stringify(v))},del(k){localStorage.removeItem("lm_"+k)}};
 const SCOPES="user-read-private user-read-email user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private user-follow-read user-follow-modify user-read-playback-state user-modify-playback-state user-read-currently-playing user-read-recently-played user-top-read ugc-image-upload streaming";
 const S={clientId:store.get("clientId",""),token:store.get("token",null),user:null,playlists:[],albums:[],artists:[],liked:[],view:"home",libTab:"playlists",searchTab:"track",player:null,deviceId:null,sdkReady:false,
-recent:[],topTracks:[],pins:store.get("pins",[]),fade:store.get("fade",{on:true,secs:4}),automix:store.get("automix",{on:true,secs:6}),radio:null,radioPool:[],autoQueue:store.get("autoQueue",true),collabModeration:store.get("collabModeration",true),collabRate:store.get("collabRate",2),pauseOnClose:store.get("pauseOnClose",true),userVol:store.get("userVol",.7),seq:{list:[],idx:0,contextUri:null},queueAdds:[],wantPlaying:false,likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
+recent:[],topTracks:[],playlistsTotal:0,pins:store.get("pins",[]),fade:store.get("fade",{on:true,secs:4}),automix:store.get("automix",{on:true,secs:6}),radio:null,radioPool:[],autoQueue:store.get("autoQueue",true),collabModeration:store.get("collabModeration",true),collabRate:store.get("collabRate",2),pauseOnClose:store.get("pauseOnClose",true),userVol:store.get("userVol",.7),seq:{list:[],idx:0,contextUri:null},queueAdds:[],wantPlaying:false,likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
 const DEMO=[
 {id:"d1",name:"Golden Hour (démo)",artists:[{name:"Artiste démo"}],duration_ms:214000,uri:"demo:1",grad:"linear-gradient(135deg,#f59e0b,#ef4444)",album:{name:"Démo",images:[]}},
 {id:"d2",name:"Nuit électrique (démo)",artists:[{name:"Artiste démo"}],duration_ms:187000,uri:"demo:2",grad:"linear-gradient(135deg,#334155,#0ea5e9)",album:{name:"Démo",images:[]}},
@@ -727,11 +727,34 @@ async function allPages(path,extract){
   while(url){const d=await api(url);const page=extract?extract(d):d;out=out.concat(page.items||[]);url=page.next?page.next.replace("https://api.spotify.com/v1",""):null}
   return out;
 }
+async function loadAllPlaylists(){
+  // Pagination complète par offset jusqu'au total annoncé par Spotify :
+  // créées + suivies, publiques + privées + collaboratives. On ne s'arrête
+  // pas au premier "next" absent si le total dit qu'il en reste.
+  const seen=new Set(),out=[];let offset=0,total=null;
+  for(let guard=0;guard<40;guard++){
+    const d=await api("/me/playlists?limit=50&offset="+offset);
+    const items=(d&&d.items)||[];
+    if(d&&typeof d.total==="number")total=d.total;
+    for(const pl of items){if(pl&&pl.id&&!seen.has(pl.id)){seen.add(pl.id);out.push(pl)}}
+    offset+=items.length;
+    if(!items.length||(total!==null&&offset>=total))break;
+    if(total===null&&!(d&&d.next))break;
+  }
+  S.playlistsTotal=(total!==null?total:out.length);
+  return out;
+}
 async function loadHome(){
-  const [me,pl,lk]=await Promise.all([api("/me"),allPages("/me/playlists?limit=50"),api("/me/tracks?limit=1")]);
-  S.user=me;S.playlists=pl;S.likedTotal=lk?lk.total:0;S.homeAt=Date.now();
-  try{store.set("homeCache",{name:me.display_name||"",likedTotal:S.likedTotal,
-    playlists:pl.map(p=>({id:p.id,name:p.name,uri:p.uri,images:p.images,items:p.items,owner:p.owner}))})}catch(e){}
+  // Playlists d'abord et séparément : un échec sur /me ou les likés ne doit
+  // jamais empêcher la liste complète d'arriver (ancien Promise.all).
+  const [meR,pl,lkR]=await Promise.allSettled([api("/me"),loadAllPlaylists(),api("/me/tracks?limit=1")])
+    .then(r=>{if(r[1].status==="rejected")throw r[1].reason;return r});
+  if(meR.status==="fulfilled")S.user=meR.value;
+  S.playlists=pl.value;
+  if(lkR.status==="fulfilled"&&lkR.value)S.likedTotal=lkR.value.total;
+  S.homeAt=Date.now();
+  try{store.set("homeCache",{at:S.homeAt,name:(S.user&&S.user.display_name)||"",likedTotal:S.likedTotal,playlistsTotal:S.playlistsTotal,
+    playlists:S.playlists.map(p=>({id:p.id,name:p.name,uri:p.uri,images:p.images,items:p.items,owner:p.owner}))})}catch(e){}
 }
 async function loadLibrary(){return loadHome()}
 async function loadAlbums(){if(S.albums.length)return;const al=await allPages("/me/albums?limit=50");S.albums=al.map(x=>x.album)}
@@ -1282,7 +1305,7 @@ async function viewHome(){
       ${S.needReconnect?`<div class="card banner">Pour afficher tes écoutes récentes ici, reconnecte Spotify une fois, nouvelle autorisation. <button class="btn ghost" data-reconnect="1" style="margin-top:10px">Reconnecter Spotify</button></div>`:""}
       <div class="quick">${quick}</div>
       ${gridSection("Écoutés récemment",S.recent.map((t,i)=>trackCard(t,i,"recent")))}
-      ${gridSection("Tes playlists",pinnedFirst(S.playlists).map(playlistTile))}
+      ${gridSection("Tes playlists"+(S.playlists.length?" · "+S.playlists.length:""),pinnedFirst(S.playlists).map(playlistTile))}
       ${gridSection("Tes tops du mois",S.topTracks.map((t,i)=>trackCard(t,i,"tops")))}
       ${gridSection("Titres likés récents",S.likedRecent.map((t,i)=>trackCard(t,i,"likedRecent")))}
       ${gridSection("Artistes que tu suis",S.artists.map(a=>`<button class="tile round" data-open-artist="${esc(a.id)}">${artHTML(a,300)}<b>${esc(a.name)}</b><span>Artiste</span></button>`))}
@@ -1297,7 +1320,7 @@ async function viewHome(){
   }
   const cache=store.get("homeCache",null);
   if(cache&&cache.playlists&&cache.playlists.length){
-    S.playlists=cache.playlists;S.likedTotal=cache.likedTotal;
+    S.playlists=cache.playlists;S.likedTotal=cache.likedTotal;S.playlistsTotal=cache.playlistsTotal||cache.playlists.length;S.homeAt=cache.at||0;
     if(!S.user)S.user={display_name:cache.name};
     renderHome();
     loadHome().then(()=>{if(S.view==="home")renderHome()}).catch(()=>{});
@@ -1317,8 +1340,10 @@ async function viewLibrary(){setPageTint(S.libTab==="liked"&&!S.demo.on&&connect
   try{
     if(S.libTab==="playlists"){
       if(!S.playlists.length){shell(skel);await loadHome()}
+      else if(Date.now()-(S.homeAt||0)>60000){loadHome().then(()=>{if(S.view==="library"&&S.libTab==="playlists")viewLibrary()}).catch(()=>{})}
       const likedTile=`<button class="tile" data-open-liked="1">${likedArtHTML()}<b>Titres likés</b><span>${S.likedTotal?S.likedTotal+" titres":"Tes favoris"}</span></button>`;
-      shell(`<div class="grid">${likedTile}${pinnedFirst(S.playlists).map(playlistTile).join("")}</div>`);
+      shell(`<p class="sub">${S.playlists.length} playlist${S.playlists.length>1?"s":""} récupérée${S.playlists.length>1?"s":""} sur Spotify, créées et suivies. <button class="chip" id="refreshPlaylists">Actualiser</button></p><div class="grid">${likedTile}${pinnedFirst(S.playlists).map(playlistTile).join("")}</div>`);
+      const rp=$("#refreshPlaylists");if(rp)rp.onclick=async()=>{rp.textContent="Actualisation…";try{await loadHome();toast(S.playlists.length+" playlists récupérées");viewLibrary()}catch(e){toast(spotifyErrFr(e));rp.textContent="Actualiser"}};
     }else if(S.libTab==="albums"){
       if(!S.albums.length){shell(skel);await loadAlbums()}
       shell(`<div class="grid">${S.albums.map(a=>{window._objects=window._objects||{};window._objects[a.id]=a;return `<button class="tile" data-open-album="${esc(a.id)}">${artHTML(a,300)}<b>${esc(a.name)}</b><span>${esc(artistOf(a))}</span></button>`}).join("")||'<p class="empty">Aucun album enregistré.</p>'}</div>`);
