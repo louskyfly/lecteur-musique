@@ -748,7 +748,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v53";
+const APP_VERSION="v54";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -2581,7 +2581,8 @@ $("#miniPlay").onclick=()=>ctl("toggle");$("#miniNext").onclick=()=>ctl("next");
 $("#btnPlay").onclick=()=>ctl("toggle");$("#btnNext").onclick=()=>ctl("next");$("#btnPrev").onclick=()=>ctl("prev");
 $("#btnShuffle").onclick=()=>setShuffle(!(S.demo.on?S.demo.shuffle:S.pb.shuffle));
 $("#btnRepeat").onclick=cycleRepeat;$("#btnLike").onclick=toggleLike;
-$("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=showLyrics;const bs=$("#btnSleep");if(bs)bs.onclick=showSleep;const ba=$("#btnAnimLyrics");if(ba)ba.onclick=showAnimLyrics;const updOff=()=>{const o=$("#animOffset");if(o)o.textContent="Sync "+(_animOffset>0?"+":"")+_animOffset.toFixed(1).replace(".",",")+" s"};
+$("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=showLyrics;const bs=$("#btnSleep");if(bs)bs.onclick=showSleep;const ba=$("#btnAnimLyrics");if(ba)ba.onclick=showAnimLyrics;let _animOffset=+(localStorage.getItem("animOffset")||0);
+ const updOff=()=>{const o=$("#animOffset");if(o)o.textContent="Sync "+(_animOffset>0?"+":"")+_animOffset.toFixed(1).replace(".",",")+" s"};
  const am=$("#animMinus");if(am)am.onclick=()=>{_animOffset=Math.round((_animOffset-.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
  const ap=$("#animPlus");if(ap)ap.onclick=()=>{_animOffset=Math.round((_animOffset+.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
  updOff();
@@ -4595,7 +4596,7 @@ const ANIM_SCENES=[
  [/rap|flow|mic|scene|scène|public/,"sceneMic"],
  [/nuit|midnight|minuit|soir/,"sceneStars"]
 ];
-let _animTimer=null,_animOffset=+(localStorage.getItem('animOffset')||0);
+let _animTimer=null;
 async function showAnimLyrics(){
   const t=S.pb.track;if(!t){toast("Lance un titre d'abord.");return}
   const box=$("#animLyrics"),scene=$("#animScene"),wordEl=$("#animWord"),lineEl=$("#animLine"),nextEl=$("#animNext");
