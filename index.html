@@ -799,7 +799,7 @@ html,body{overscroll-behavior-y:none}
 <button id="btnAnimLyrics">Paroles animées</button>
 <button id="btnKaraokeMenu">Karaoké</button>
 <button id="btnSleep">Minuteur sommeil</button>
-<button id="btnAutomixToggle">AutoMix</button><button id="btnChill">Écran chill télé</button>
+<button id="btnAutomixToggle">AutoMix</button><button id="btnChill">Écran chill télé</button><button id="btnRemote">Télécommande écran</button>
 </div>
   </div>
 </section>
@@ -849,7 +849,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v72";
+const APP_VERSION="v73";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -2758,7 +2758,8 @@ $("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=s
  const ap=$("#animPlus");if(ap)ap.onclick=()=>{_animOffset=Math.round((_animOffset+.3)*10)/10;localStorage.setItem('animOffset',_animOffset);updOff()};
  updOff();
  const ak=$("#animKaraoke");if(ak)ak.onclick=()=>{const b=$("#animLyrics");b.classList.toggle("karaoke");ak.textContent=b.classList.contains("karaoke")?"Animé":"Karaoké"};
- const bc=$("#btnChill");if(bc)bc.onclick=openChill;
+ const br=$("#btnRemote");if(br)br.onclick=showRemote;remoteListen();
+const bc=$("#btnChill");if(bc)bc.onclick=openChill;
 const cc=$("#chillClose");if(cc)cc.onclick=()=>{$("#chill").classList.remove("open");clearInterval(_chillTimer)};
 const cp=$("#chillPlay");if(cp)cp.onclick=()=>{ctl("toggle");setTimeout(chillSync,600)};
 const cn=$("#chillNext");if(cn)cn.onclick=()=>{ctl("next");setTimeout(chillSync,900)};
@@ -4870,6 +4871,46 @@ function openChill(){
   if(!S.pb.track){toast("Lance un titre d'abord, ou l'ambiance calme.");playAmbiance("calme");return}
   $("#chill").classList.add("open");chillSync();
   clearInterval(_chillTimer);_chillTimer=setInterval(chillSync,1500);
+}
+
+let _remoteClient=null,_remoteCode=localStorage.getItem("remoteCode")||"";
+if(!_remoteCode){_remoteCode=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[b%31]).join("");localStorage.setItem("remoteCode",_remoteCode)}
+async function remoteListen(){
+  if(_remoteClient)return;
+  try{
+    _remoteClient=await mqttClient(BROKERS[0],"lm-remote-"+_remoteCode+"-"+Math.random().toString(36).slice(2,7),
+      "lou-lecteur-remote/v1/"+_remoteCode,{onMessage:m=>{
+        if(!m||m.type!=="cmd")return;
+        if(m.cmd==="lyrics")showAnimLyrics();
+        else if(m.cmd==="karaoke"){showAnimLyrics();setTimeout(()=>$("#animLyrics").classList.add("karaoke"),80)}
+        else if(m.cmd==="chill")openChill();
+        else if(m.cmd==="close"){$("#animLyrics").classList.remove("open");$("#chill").classList.remove("open")}
+        else if(m.cmd==="toggle")ctl("toggle");
+        else if(m.cmd==="next")ctl("next");
+        else if(m.cmd==="prev")ctl("prev");
+      }});
+  }catch(e){}
+}
+async function remoteSend(code,cmd){
+  const c=await mqttClient(BROKERS[0],"lm-send-"+Math.random().toString(36).slice(2,9),
+    "lou-lecteur-remote/v1/"+code,{onMessage:()=>{}});
+  setTimeout(()=>{c.publish("lou-lecteur-remote/v1/"+code,JSON.stringify({type:"cmd",cmd}),{qos:1});
+    setTimeout(()=>c.end(true),700)},900);
+  toast("Commande envoyée à l'autre écran.");
+}
+function showRemote(){
+  openSheet(`<h3>Télécommande écran</h3>
+  <p class="sheetSub">Sur l'écran à contrôler (tablette, télé), ce code s'affiche ici. Sur ton téléphone, entre ce code puis touche une commande.</p>
+  <p style="font-size:34px;font-weight:900;letter-spacing:.18em;text-align:center">${_remoteCode}</p>
+  <input id="remoteCodeInput" placeholder="Code de l'autre écran" style="text-transform:uppercase">
+  <div class="actions" style="flex-wrap:wrap;justify-content:center">
+  ${[["lyrics","Paroles animées"],["karaoke","Karaoké"],["chill","Écran chill"],["toggle","Lecture / pause"],["next","Suivant"],["prev","Précédent"],["close","Fermer l'écran"]].map(([c,l])=>`<button class="btn ghost" data-remote="${c}">${l}</button>`).join("")}
+  </div>`);
+  document.querySelectorAll("[data-remote]").forEach(b=>b.onclick=()=>{
+    const code=($("#remoteCodeInput").value||"").trim().toUpperCase();
+    if(code.length<4){toast("Entre le code affiché sur l'autre écran.");return}
+    remoteSend(code,b.dataset.remote);
+  });
 }
 async function handleAmbiance(){
   const amb=new URLSearchParams(location.search).get("ambiance");
