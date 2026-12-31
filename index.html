@@ -256,6 +256,10 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 .sceneLightning{background:linear-gradient(#1e1b4b,#312e81)}
 #animLyrics.calm #animWord{transition:opacity .5s}
 #animLyrics.calm .fxFlash{display:none}
+
+#animWord .fullLine{max-width:88vw;line-height:1.18}
+#animWord .fullLine span{opacity:.34;transition:opacity .15s,color .15s;display:inline-block;margin:0 .12em}
+#animWord .fullLine span.on{opacity:1;color:#ffd60a}
 #animClose{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:5;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:10px 16px;font-weight:700;cursor:pointer;backdrop-filter:blur(12px)}
 .sceneMap{background:radial-gradient(circle at 50% 42%,#1d4e5e,#07131c 70%)}
 .sceneMap::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:64px 64px;transform:perspective(500px) rotateX(38deg) scale(1.6)}
@@ -780,7 +784,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v56";
+const APP_VERSION="v57";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -4663,6 +4667,10 @@ async function showAnimLyrics(){
     const w=l.words[wi]||"";
     const key=cur+":"+wi;
     if(key!==lastWord){lastWord=key;
+      const fast=(l.words.length/Math.max(.6,l.end-l.at))>2.1||l.words.length>=9;
+      if(fast){wordEl.innerHTML='<span class="fullLine">'+l.words.map((g,i)=>`<span class="${i===wi?"on":""}">${esc(g)}</span>`).join("")+'</span>';
+        wordEl.style.fontSize="clamp(26px,5.6vw,58px)";wordEl.className="";
+      }else{
       const groupMode=(cur%3===1)&&l.words.length>=3;
       if(groupMode){const start=Math.max(0,Math.min(wi-1,l.words.length-4));const grp=l.words.slice(start,start+4);
         wordEl.innerHTML='<span class="grp">'+grp.map((g,i)=>`<span class="${start+i===wi?"on":""}">${esc(g)}</span>`).join("")+'</span>';
@@ -4670,6 +4678,7 @@ async function showAnimLyrics(){
       }else{wordEl.textContent=w;wordEl.style.fontSize=""}
       const fx=["pop","fx-slide","fx-zoom","fx-drop","fx-spin","fx-glow"][(cur+wi)%6];
       wordEl.className="";void wordEl.offsetWidth;wordEl.classList.add(fx);
+      }
       const norm=w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
       const sc=ANIM_SCENES.find(([re])=>re.test(norm)||re.test(w.toLowerCase()));
       scene.className=sc?sc[1]:"";
