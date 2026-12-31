@@ -832,14 +832,14 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v63";
+const APP_VERSION="v64";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
 const store={get(k,d){try{const v=localStorage.getItem("lm_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){localStorage.setItem("lm_"+k,JSON.stringify(v))},del(k){localStorage.removeItem("lm_"+k)}};
 const SCOPES="user-read-private user-read-email user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private user-follow-read user-follow-modify user-read-playback-state user-modify-playback-state user-read-currently-playing user-read-recently-played user-top-read ugc-image-upload streaming";
 const S={clientId:store.get("clientId",""),token:store.get("token",null),user:null,playlists:[],albums:[],artists:[],liked:[],view:"home",libTab:"playlists",searchTab:"track",player:null,deviceId:null,sdkReady:false,
-recent:[],topTracks:[],playlistsTotal:0,pins:store.get("pins",[]),fade:store.get("fade",{on:true,secs:4}),automix:store.get("automix",{on:true,secs:6}),radio:null,radioPool:[],autoQueue:store.get("autoQueue",true),collabModeration:store.get("collabModeration",true),collabRate:store.get("collabRate",2),pauseOnClose:store.get("pauseOnClose",true),userVol:store.get("userVol",.7),seq:{list:[],idx:0,contextUri:null},queueAdds:[],wantPlaying:false,likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
+recent:[],topTracks:[],playlistsTotal:0,pins:store.get("pins",[]),fade:store.get("fade",{on:true,secs:4}),automix:store.get("automix",{on:true,secs:8}),radio:null,radioPool:[],autoQueue:store.get("autoQueue",true),collabModeration:store.get("collabModeration",true),collabRate:store.get("collabRate",2),pauseOnClose:store.get("pauseOnClose",true),userVol:store.get("userVol",.7),seq:{list:[],idx:0,contextUri:null},queueAdds:[],wantPlaying:false,likedRecent:[],extrasAt:0,needReconnect:false,loadingTrack:null,pb:{playing:false,progress:0,duration:0,shuffle:false,repeat:"off",track:null,liked:false,at:Date.now()},demo:{on:false,idx:0,playing:false,progress:0,at:Date.now(),shuffle:false,repeat:"off",liked:new Set()}};
 const DEMO=[
 {id:"d1",name:"Golden Hour (démo)",artists:[{name:"Artiste démo"}],duration_ms:214000,uri:"demo:1",grad:"linear-gradient(135deg,#f59e0b,#ef4444)",album:{name:"Démo",images:[]}},
 {id:"d2",name:"Nuit électrique (démo)",artists:[{name:"Artiste démo"}],duration_ms:187000,uri:"demo:2",grad:"linear-gradient(135deg,#334155,#0ea5e9)",album:{name:"Démo",images:[]}},
@@ -1245,7 +1245,7 @@ function cancelFade(){
    ensemble, c'est un fondu calé, pas un vrai croisement. */
 let _automixFor=null;
 function automixShouldAdvance(o){
-  return !!(o.on&&o.playing&&o.local&&o.hasNext&&!o.repeat&&o.remaining>0&&o.remaining<=1500);
+  return !!(o.on&&o.playing&&o.local&&o.hasNext&&!o.repeat&&o.remaining>0&&o.remaining<=2800);
 }
 function fadeTick(){
   if(document.hidden){if(_fade.gain<1||_fade.phase)cancelFade();return}
@@ -2067,6 +2067,16 @@ async function playOnDevice(dev,tracks,idx,contextUri){
     :{uris:list.slice(start,start+90).map(t=>t.uri),offset:{position:at-start}};
   await api("/me/player/play?device_id="+dev,{method:"PUT",body:JSON.stringify(body)});
 }
+
+async function playLikedShuffled(){
+  toast("Chargement de tes titres likés…");
+  if(!S.liked.length)await loadLikedPage(true);
+  while(S.liked.length<300&&S.likedNext)await loadLikedPage(false);
+  const pool=S.liked.slice(0,300);
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  toast(pool.length+" titres likés mélangés au hasard.");
+  playList(pool,0,null);
+}
 async function playList(tracks,idx,contextUri,opts={}){
   if(!opts.keepFade)cancelFade();
   if(S.radio&&tracks!==S.seq.list&&!opts.keepRadio)S.radio=null;
@@ -2651,7 +2661,7 @@ document.addEventListener("click",e=>{
   else if(el.dataset.openPlaylist)openPlaylist(el.dataset.openPlaylist);
   else if(el.dataset.openAlbum)openAlbum(el.dataset.openAlbum);
   else if(el.dataset.openArtist)openArtist(el.dataset.openArtist);
-  else if(el.dataset.playLiked!==undefined){(async()=>{if(!S.liked.length)await loadLikedPage(true);if(S.liked.length)playList(S.liked,0,null)})()}
+  else if(el.dataset.playLiked!==undefined){playLikedShuffled()}
   else if(el.dataset.openLiked!==undefined)openLiked();
   else if(el.dataset.trackMenu)trackMenu(el.dataset.trackMenu);
   else if(el.dataset.playTrack)playTrackUri(el.dataset.playTrack,el.dataset.ctx,+el.dataset.idx);
