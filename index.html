@@ -171,6 +171,12 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 .btBtn .grow span{display:block;margin-top:2px;line-height:1.35}
 .btGuide{margin:14px 2px 0;padding-left:20px;color:rgba(255,255,255,.66);font-size:13.5px;line-height:1.55}
 .btGuide li{margin:6px 0}
+.ambGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:6px 0 18px}
+.ambBtn{border:0;border-radius:20px;padding:16px;text-align:left;color:#fff;min-height:92px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;cursor:pointer}
+.ambBtn b{font-size:17px}.ambBtn span{font-size:12.5px;opacity:.85}
+.ambBtn:active{transform:scale(.98)}
+@media(max-width:640px){.ambGrid{grid-template-columns:1fr 1fr}}
+
 .sheet .item .grow span{white-space:normal;line-height:1.35;margin-top:2px}
 
 .btGuide{margin:12px 2px 2px;padding-left:20px;color:rgba(255,255,255,.78);font-size:14px;line-height:1.55}
@@ -655,7 +661,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v48";
+const APP_VERSION="v49";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1314,6 +1320,7 @@ async function viewHome(){
     app.innerHTML=`<h1>${greeting()}${name?", "+name:""}</h1><p class="sub">Reprends là où tu t'es arrêté.</p>
       ${S.needReconnect?`<div class="card banner">Pour afficher tes écoutes récentes ici, reconnecte Spotify une fois, nouvelle autorisation. <button class="btn ghost" data-reconnect="1" style="margin-top:10px">Reconnecter Spotify</button></div>`:""}
       <div class="quick">${quick}</div>
+      ${ambiancesHTML()}
       ${gridSection("Écoutés récemment",S.recent.map((t,i)=>trackCard(t,i,"recent")))}
       ${gridSection("Tes playlists"+(S.playlists.length?" · "+S.playlists.length:""),pinnedFirst(S.playlists).map(playlistTile))}
       ${gridSection("Tes tops du mois",S.topTracks.map((t,i)=>trackCard(t,i,"tops")))}
@@ -2466,7 +2473,8 @@ async function showQueue(){
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.view));
 $("#dotsBtn").onclick=()=>show("settings");
 document.addEventListener("click",e=>{
-  const el=e.target.closest("[data-open-playlist],[data-open-album],[data-open-artist],[data-open-liked],[data-play-liked],[data-play-track],[data-track-menu],[data-libtab],[data-searchtab],[data-goto],[data-reconnect],[data-expand-grid]");
+  const ambEl=e.target.closest("[data-ambiance]");if(ambEl){playAmbiance(ambEl.dataset.ambiance);return}
+  const el=e.target.closest("[data-open-playlist],[data-open-album],[data-open-artist],[data-open-liked],[data-play-liked],[data-play-track],[data-track-menu],[data-libtab],[data-searchtab],[data-goto],[data-reconnect],[data-expand-grid],[data-ambiance]");
   if(!el)return;
   if(el.dataset.expandGrid!==undefined){const g=el.closest(".secHead").nextElementSibling;const open=g.classList.toggle("expanded");el.textContent=open?"Réduire":"Tout voir";el.setAttribute("aria-expanded",open)}
   else if(el.dataset.openPlaylist)openPlaylist(el.dataset.openPlaylist);
@@ -4394,22 +4402,37 @@ async function pontStart(){
 }
 
 
+
+const AMBIANCES=[
+ {id:"calme",nom:"Calme",sub:"Coder et chill",q:"chill coding lofi",g:"linear-gradient(135deg,#2b5876,#4e4376)"},
+ {id:"techno",nom:"Techno",sub:"Énergique",q:"techno energy workout",g:"linear-gradient(135deg,#8e2de2,#ff416c)"},
+ {id:"focus",nom:"Focus",sub:"Concentration devoirs",q:"focus concentration instrumental",g:"linear-gradient(135deg,#134e5e,#71b280)"},
+ {id:"sport",nom:"Sport",sub:"Motivation max",q:"workout motivation hits",g:"linear-gradient(135deg,#f83600,#f9d423)"},
+ {id:"soiree",nom:"Soirée",sub:"Hits pour ambiancer",q:"party hits 2026",g:"linear-gradient(135deg,#fc4a1a,#f7b733)"},
+ {id:"nostalgie",nom:"Nostalgie",sub:"Classiques cultes",q:"nostalgie hits français",g:"linear-gradient(135deg,#654ea3,#eaafc8)"},
+ {id:"detente",nom:"Détente du soir",sub:"Doux avant de dormir",q:"sleep chill piano",g:"linear-gradient(135deg,#141e30,#35577d)"},
+ {id:"decouverte",nom:"Découverte",sub:"Nouveautés du moment",q:"nouveautés hits france",g:"linear-gradient(135deg,#11998e,#38ef7d)"}
+];
+async function playAmbiance(id){
+  const a=AMBIANCES.find(x=>x.id===id);if(!a)return;
+  if(!connected()){toast("Connecte Spotify d'abord.");return}
+  toast("Ambiance "+a.nom+"…");
+  try{
+    const d=await api(`/search?q=${encodeURIComponent(a.q)}&type=playlist&limit=5`);
+    const pls=((d&&d.playlists&&d.playlists.items)||[]).filter(Boolean);
+    if(!pls.length){toast("Aucune playlist trouvée pour "+a.nom+".");return}
+    await playList([],0,pls[0].uri);
+    toast("Ambiance "+a.nom+" · "+pls[0].name);
+  }catch(e){toast(spotifyErrFr(e))}
+}
+function ambiancesHTML(){
+  return `<h2>Ambiances</h2><div class="ambGrid">${AMBIANCES.map(a=>`<button class="ambBtn" data-ambiance="${a.id}" style="background:${a.g}"><b>${a.nom}</b><span>${a.sub}</span></button>`).join("")}</div>`;
+}
 async function handleAmbiance(){
   const amb=new URLSearchParams(location.search).get("ambiance");
   if(!amb)return;
   history.replaceState({},"",location.pathname);
-  const map={calme:["chill coding lofi","Ambiance calme : playlist tranquille pour coder et chill"],
-    techno:["techno energy workout","Ambiance techno : musique énergique"]};
-  const m=map[amb];if(!m)return;
-  if(!connected()){toast("Connecte Spotify, puis redemande l'ambiance à Jarvis.");return}
-  toast(m[1]+"…");
-  try{
-    const d=await api(`/search?q=${encodeURIComponent(m[0])}&type=playlist&limit=5`);
-    const pls=((d&&d.playlists&&d.playlists.items)||[]).filter(Boolean);
-    if(!pls.length){toast("Aucune playlist trouvée pour cette ambiance.");return}
-    await playList([],0,pls[0].uri);
-    toast(m[1]+" · "+pls[0].name);
-  }catch(e){toast(spotifyErrFr(e))}
+  playAmbiance(amb);
 }
 /* ---------- Démarrage ---------- */
 (async()=>{
