@@ -262,8 +262,12 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 #animWord .fullLine span.on{opacity:1;color:#ffd60a}
 
 #animLyrics.karaoke{background:#000}
-#animLyrics.karaoke #animScene,#animLyrics.karaoke #animFx{display:none}
+#animLyrics.karaoke #animFx{display:none}
+#animLyrics.karaoke #animScene{inset:-60px;background-size:cover;background-position:center;filter:blur(60px) saturate(1.5) brightness(.45);transform:scale(1.12)}
 #animLyrics.karaoke #animWord{font-size:clamp(34px,7.5vw,92px)}
+#animLyrics.karaoke #animLine{opacity:.72}
+#animLyrics.karaoke #animWord .fullLine span{opacity:1;color:transparent;background:linear-gradient(90deg,#ffd60a var(--p,0%),rgba(255,255,255,.38) var(--p,0%));-webkit-background-clip:text;background-clip:text;transition:none}
+#animLyrics.karaoke #animWord .fullLine span.on{transform:scale(1.05)}
 
 #nowMenuBtn{position:absolute;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:6;width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(28,28,34,.62);backdrop-filter:blur(18px);color:#fff;font-size:22px;cursor:pointer}
 #nowMenu{position:absolute;right:16px;bottom:calc(148px + env(safe-area-inset-bottom));z-index:6;display:none;flex-direction:column;gap:8px;background:rgba(24,24,30,.82);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:12px;min-width:220px}
@@ -916,7 +920,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v84";
+const APP_VERSION="v85";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1091,6 +1095,60 @@ async function resumeAfterBackground(){
       seekTo(cut.position);
   }catch(e){_bgCut=cut}
 }
+/* Horloge de lecture recalée en permanence, pour des paroles calées.
+   Avant : position Spotify relue toutes les 8 s et simple extrapolation,
+   donc dérive visible sur le karaoké. Maintenant : état SDK local relu
+   toutes les 450 ms quand les paroles sont ouvertes (ou en fin de titre
+   pour l'AutoMix), API toutes les 2 s sur appareil Connect, et chaque
+   observation corrige l'horloge en douceur : une fraction de l'erreur
+   tout de suite, le reste résorbé par une vitesse très légèrement
+   ajustée, sans saut visible. Un écart énorme = seek, recalage franc. */
+let _clock={id:null,pos:0,at:0,playing:false,rate:1,err:0,src:""};
+function clockNow(){
+  if(!_clock.id)return null;
+  return _clock.pos+(_clock.playing?(performance.now()-_clock.at)*_clock.rate:0);
+}
+function clockReset(id,pos,playing){
+  _clock={id:id,pos:Math.max(0,pos||0),at:performance.now(),playing:!!playing,rate:1,err:0,src:"reset"};
+}
+function clockObserve(id,pos,playing,src){
+  if(!id||pos==null||!isFinite(pos))return;
+  const now=performance.now();
+  if(_clock.id!==id||_clock.playing!==!!playing){clockReset(id,pos,playing);_clock.src=src||"";return}
+  const pred=_clock.pos+(_clock.playing?(now-_clock.at)*_clock.rate:0);
+  const err=pos-pred;_clock.err=err;
+  if(Math.abs(err)>2500){clockReset(id,pos,playing);return}
+  if(!playing){_clock.pos=Math.max(0,pos);_clock.at=now;_clock.rate=1;return}
+  const gain=src==="sdk"?.45:.3;
+  _clock.pos=Math.max(0,pred+err*gain);_clock.at=now;
+  _clock.rate=Math.max(.985,Math.min(1.015,1+err/60000));
+  _clock.src=src||"";
+}
+let _syncBusy=false,_syncLastApi=0;
+async function syncClockTick(){
+  if(document.hidden||S.demo.on||!S.pb.track||_syncBusy)return;
+  const lyricsOpen=!!(($("#animLyrics")&&$("#animLyrics").classList.contains("open"))||$("#lyrBox"));
+  if(!lyricsOpen){
+    // Hors paroles, on ne recale que près de la fin, pour l'AutoMix.
+    const dur=S.pb.duration||S.pb.track.duration_ms||0;
+    const est=S.pb.progress+(S.pb.playing?Date.now()-S.pb.at:0);
+    if(!S.automix.on||!dur||dur-est>25000)return;
+  }
+  if(S.pb.local&&S.player&&S.player.getCurrentState){
+    _syncBusy=true;
+    try{
+      const st=await S.player.getCurrentState();
+      if(st){
+        const t=st.track_window&&st.track_window.current_track;
+        clockObserve(t?t.id:S.pb.track.id,st.position,!st.paused,"sdk");
+        if(t&&S.pb.track&&t.id===S.pb.track.id){S.pb.playing=!st.paused;S.pb.duration=st.duration||S.pb.duration}
+      }
+    }catch(e){}
+    _syncBusy=false;return;
+  }
+  if(lyricsOpen&&Date.now()-_syncLastApi>2000){_syncLastApi=Date.now();pollPlayback()}
+}
+setInterval(syncClockTick,450);
 function applySdkState(st){
   if(st.paused)cancelFade();
   if(st.paused&&S.wantPlaying&&S.pb.track&&(document.hidden||_bgCut)){
@@ -1101,6 +1159,7 @@ function applySdkState(st){
   const t=st.track_window&&st.track_window.current_track;
   S.pb.local=true;S.pb.playing=!st.paused;S.pb.progress=st.position;S.pb.duration=st.duration;S.pb.shuffle=st.shuffle;
   S.pb.repeat=["off","context","track"][st.repeat_mode]||"off";S.pb.at=Date.now();
+  clockObserve(t?t.id:(S.pb.track&&S.pb.track.id),st.position,!st.paused,"sdk");
   if(t)setTrack({id:t.id,name:t.name,uri:t.uri,artists:t.artists,album:t.album,duration_ms:st.duration});
   if(!st.paused)cancelPauseGuard();
   renderPlayback();
@@ -1110,21 +1169,28 @@ function applySdkState(st){
   // « une fois sur deux » de lou. On réaffirme nos métadonnées après lui.
   scheduleMediaReassert();
 }
+let _pollBusy=false;
 async function pollPlayback(){
-  if(!connected()||S.demo.on||document.hidden)return;
+  if(!connected()||S.demo.on||document.hidden||_pollBusy)return;
+  _pollBusy=true;
   try{
     const d=await api("/me/player");
     if(!d||!d.item)return;
-    const _same=S.pb.track&&S.pb.track.id===d.item.id;
-    const _cur=_same?curProgress():0;
     S.pb.playing=d.is_playing;
     if(d.device&&S.deviceId&&d.device.id===S.deviceId&&!_bgCut)S.wantPlaying=d.is_playing;
-    S.pb.progress=(_same&&d.is_playing&&(d.progress_ms||0)<_cur-2500)?_cur:(d.progress_ms||0);
+    // progress_ms date du timestamp Spotify : on rajoute l'âge de la
+    // réponse, sinon les paroles partent en retard d'autant.
+    let observed=d.progress_ms||0;
+    const age=d.timestamp?Date.now()-d.timestamp:0;
+    if(d.is_playing&&age>0&&age<6000)observed+=age;
+    clockObserve(d.item.id,observed,d.is_playing,"api");
+    S.pb.progress=observed;
     S.pb.duration=d.item.duration_ms||0;
     S.pb.shuffle=!!d.shuffle_state;S.pb.repeat=d.repeat_state||"off";S.pb.at=Date.now();
     if(d.device){S.activeDevice=d.device;S.pb.local=!!(S.deviceId&&d.device.id===S.deviceId)}
     setTrack(d.item);renderPlayback();
   }catch(e){/* silence pendant le sondage */}
+  finally{_pollBusy=false}
 }
 let _msTrackId=null,_msState=null,_msPos=null;
 let _anchorSyncing=false;
@@ -1333,9 +1399,55 @@ function cancelFade(){
    qui remonte, pour un enchaînement sans blanc. Vérité : Spotify ne
    donne qu'un seul flux dans une page, les deux titres ne jouent jamais
    ensemble, c'est un fondu calé, pas un vrai croisement. */
-let _automixFor=null;
+let _automixFor=null,_playLatency=350;
+const _featCache=new Map();let _featUnavailable=false,_featBusy=false;
+/* Énergie/tempo Spotify si l'API les donne encore pour cette app :
+   une seule demande groupée par paire de titres, mise en cache, et si
+   Spotify refuse (403, endpoint fermé aux nouvelles apps), on n'insiste
+   plus de la session et le plan retombe sur durée + réglage de lou. */
+async function prefetchFeatures(){
+  if(_featUnavailable||_featBusy||!connected()||S.demo.on)return;
+  const next=S.seq.list[S.seq.idx+1];
+  const ids=[S.pb.track&&S.pb.track.id,next&&next.id]
+    .filter(id=>id&&!/^d\d+$/.test(id)&&!_featCache.has(id));
+  if(!ids.length)return;
+  _featBusy=true;
+  try{
+    const d=await api("/audio-features?ids="+ids.join(","));
+    ((d&&d.audio_features)||[]).forEach(f=>{if(f&&f.id)_featCache.set(f.id,f)});
+    ids.forEach(id=>{if(!_featCache.has(id))_featCache.set(id,null)});
+  }catch(e){if(e.status===403||e.status===404)_featUnavailable=true}
+  _featBusy=false;
+}
+/* Plan de transition calculé à chaque instant : durée du titre, réglage
+   de lou, et énergie/tempo quand ils sont connus. Calme = fondu long et
+   remontée lente, énergique = transition serrée et remontée franche,
+   tempos très différents = fondu raccourci pour éviter le clash. */
+function automixPlan(){
+  const cur=S.pb.track,next=S.seq.list[S.seq.idx+1];
+  const dur=S.pb.duration||(cur&&cur.duration_ms)||0;
+  let fade=(S.automix.on?S.automix.secs:S.fade.secs)*1000;
+  if(dur&&dur<120000)fade*=.55;
+  else if(dur&&dur<180000)fade*=.8;
+  else if(dur>300000)fade*=1.15;
+  const fc=cur?_featCache.get(cur.id):null,fn=next?_featCache.get(next.id):null;
+  let energy=null;
+  const es=[fc,fn].filter(Boolean).map(f=>f.energy).filter(x=>typeof x==="number");
+  if(es.length)energy=es.reduce((a,b)=>a+b,0)/es.length;
+  if(energy!=null)fade*=1.18-.5*energy;
+  if(fc&&fn&&fc.tempo&&fn.tempo)fade*=Math.max(.75,Math.min(1,1-Math.abs(fc.tempo-fn.tempo)/300));
+  fade=Math.max(2500,Math.min(10000,dur?Math.min(fade,dur/3):fade));
+  const nextEnergy=(fn&&typeof fn.energy==="number")?fn.energy:energy;
+  const advanceMs=S.automix.on
+    ?Math.max(1800,Math.min(5200,fade*(nextEnergy!=null?.34+.22*nextEnergy:.45))):0;
+  const inMs=S.automix.on
+    ?Math.max(700,nextEnergy!=null?2200-1300*nextEnergy:1400)
+    :Math.min(S.fade.secs,3)*1000;
+  const floor=S.automix.on?(nextEnergy!=null?.24+.28*nextEnergy:.35):.08;
+  return {fadeMs:fade,advanceMs:advanceMs,inMs:inMs,floor:floor,energy:energy};
+}
 function automixShouldAdvance(o){
-  return !!(o.on&&o.playing&&o.local&&o.hasNext&&!o.repeat&&o.remaining>0&&o.remaining<=4500);
+  return !!(o.on&&o.playing&&o.local&&o.hasNext&&!o.repeat&&o.remaining>0&&o.remaining<=(o.advanceMs||4500));
 }
 function fadeTick(){
   if(document.hidden){if(_fade.gain<1||_fade.phase)cancelFade();return}
@@ -1343,27 +1455,38 @@ function fadeTick(){
   if(!fadeLocal()||!S.pb.playing){if(_fade.gain<1||_fade.phase)cancelFade();return}
   const dur=S.pb.duration||S.pb.track.duration_ms||0;
   if(!dur)return;
-  const total=Math.min((S.automix.on?S.automix.secs:S.fade.secs)*1000,dur/4);
+  const remaining=dur-curProgress();
+  if(remaining<30000)prefetchFeatures();
   if(_fade.phase==="in"&&_fade.trackId===S.pb.track.id){
     const k=Math.min(1,(Date.now()-_fade.inStart)/_fade.inDur);
-    // Remontée douce, départ pas à zéro pour ne pas manger l'attaque.
-    applyGain(.45+.55*Math.sin(k*Math.PI/2));
+    const floor=_fade.floor!=null?_fade.floor:.45;
+    // Remontée douce depuis le niveau exact de la bascule, pas de saut.
+    applyGain(floor+(1-floor)*Math.sin(k*Math.PI/2));
     if(k>=1){_fade.phase=null;applyGain(1,true)}
     return;
   }
-  const remaining=dur-curProgress();
+  const plan=automixPlan();_fade.plan=plan;
   const nextT=S.seq.list[S.seq.idx+1];
+  // Avance déclenchée un peu avant le point visé : le temps que Spotify
+  // réponde, mesuré sur les transitions précédentes, pour ne pas laisser
+  // de blanc ni couper la fin trop tôt.
   if(automixShouldAdvance({on:S.automix.on,playing:S.pb.playing,local:fadeLocal(),
-      hasNext:!!nextT,repeat:S.pb.repeat&&S.pb.repeat!=="off",remaining})){
+      hasNext:!!nextT,repeat:S.pb.repeat&&S.pb.repeat!=="off",
+      remaining:remaining,advanceMs:plan.advanceMs+_playLatency})){
     const key=S.pb.track.id+"->"+nextT.id;
     if(_automixFor!==key){_automixFor=key;_fade.phase="out";_fade.trackId=S.pb.track.id;
-      applyGain(.35,true);playList(S.seq.list,S.seq.idx+1,null,{keepFade:true});}
+      _fade.floor=plan.floor;_fade.inDur=plan.inMs;
+      applyGain(plan.floor,true);playList(S.seq.list,S.seq.idx+1,null,{keepFade:true});}
     return;
   }
-  if(remaining>0&&remaining<=total){
-    _fade.phase="out";_fade.trackId=S.pb.track.id;
-    applyGain(Math.sin((remaining/total)*(Math.PI/2)));
-  }else if(_fade.phase==="out"&&_fade.trackId===S.pb.track.id){
+  if(remaining>plan.advanceMs&&remaining<=plan.fadeMs){
+    _fade.phase="out";_fade.trackId=S.pb.track.id;_fade.floor=plan.floor;_fade.inDur=plan.inMs;
+    // Descente continue de 1 jusqu'au niveau de bascule exactement au
+    // point d'avance : avant, le gain tombait d'un coup à la bascule.
+    const x=Math.min(1,Math.max(0,(plan.fadeMs-remaining)/Math.max(1,plan.fadeMs-plan.advanceMs)));
+    const smooth=x*x*(3-2*x);
+    applyGain(1-(1-plan.floor)*smooth);
+  }else if(_fade.phase==="out"&&_fade.trackId===S.pb.track.id&&remaining>plan.fadeMs){
     // Seek en arrière ou durée révisée : on ressort du fondu proprement.
     cancelFade();
   }
@@ -1371,8 +1494,8 @@ function fadeTick(){
 function fadeOnTrackChange(){
   if(_fade.phase==="out"&&(S.fade.on||S.automix.on)&&fadeLocal()&&S.pb.playing&&!document.hidden){
     _fade.phase="in";_fade.trackId=S.pb.track.id;_fade.inStart=Date.now();
-    _fade.inDur=S.automix.on?1400:Math.min(S.fade.secs,3)*1000;
-    applyGain(.45,true);
+    if(!_fade.inDur)_fade.inDur=S.automix.on?1400:Math.min(S.fade.secs,3)*1000;
+    applyGain(_fade.floor!=null?_fade.floor:.45,true);
     // Filet de sécurité : volume restauré quoi qu'il arrive.
     setTimeout(()=>{if(_fade.phase==="in"&&Date.now()-_fade.inStart>=_fade.inDur)cancelFade()},_fade.inDur+600);
   }else if(_fade.gain<1)cancelFade();
@@ -1457,6 +1580,8 @@ function setTrack(t){
 }
 function curProgress(){
   if(S.demo.on)return S.demo.progress+(S.demo.playing?Date.now()-S.demo.at:0);
+  const c=clockNow();
+  if(c!=null&&S.pb.track&&_clock.id===S.pb.track.id)return Math.max(0,c);
   return S.pb.progress+(S.pb.playing?Date.now()-S.pb.at:0);
 }
 function renderPlayback(){
@@ -2045,7 +2170,7 @@ function viewSettings(){
   <h2>Lecture</h2>
   <div class="card banner">Lire directement dans cette page demande <b>Spotify Premium</b>. Sans Premium, tu peux quand même parcourir tes playlists et contrôler tes appareils Spotify Connect avec le bouton Appareils pendant la lecture.</div>
   <h2>AutoMix entre les titres</h2>
-  <div class="card banner">Enchaînement façon Apple Music : le volume baisse en fin de titre et le suivant démarre un peu en avance, volume qui remonte, sans blanc entre les deux. Vérité simple : Spotify ne donne qu'un seul flux dans une page, les deux titres ne jouent jamais ensemble, c'est un fondu calé, pas un vrai croisement. Marche quand la musique joue <b>dans cette page</b> et que le titre suivant est connu du lecteur.</div>
+  <div class="card banner">Enchaînement intelligent façon Apple Music : la transition s'adapte à chaque paire de titres, durée du morceau, et énergie/tempo quand Spotify les donne encore. Calme : fondu long et remontée lente. Énergique : bascule serrée et remontée franche. Le suivant démarre en avance du temps réel de réponse de Spotify, mesuré à chaque transition, sans blanc. Vérité simple : Spotify ne donne qu'un seul flux dans une page, les deux titres ne jouent jamais ensemble, c'est un fondu calé au plus juste, pas un vrai croisement de DJ. Marche quand la musique joue <b>dans cette page</b> et que le titre suivant est connu du lecteur.</div>
   <div class="chips" id="automixChips">
     <button class="chip ${S.automix.on?"on":""}" data-automix="on">AutoMix activé</button>
     <button class="chip ${!S.automix.on?"on":""}" data-automix="off">AutoMix désactivé</button>
@@ -2187,11 +2312,13 @@ async function playList(tracks,idx,contextUri,opts={}){
   const activation=(S.player&&S.player.activateElement)?S.player.activateElement().catch(()=>{}):Promise.resolve();
   const t=tracks&&tracks[idx||0];
   S.wantPlaying=true;_bgCut=null;
-  if(t){S.loadingTrack=t.id;setTrack(t);S.pb.playing=true;S.pb.progress=0;S.pb.at=Date.now();renderPlayback()}
+  const _playT0=Date.now();
+  if(t){S.loadingTrack=t.id;setTrack(t);S.pb.playing=true;S.pb.progress=0;S.pb.at=Date.now();clockReset(t.id,0,true);renderPlayback()}
   try{
     await activation;
     const dev=await targetDevice();
     await playOnDevice(dev,tracks,idx,contextUri);
+    if(opts.keepFade)_playLatency=Math.max(100,Math.min(1500,.6*_playLatency+.4*(Date.now()-_playT0)));
     S.loadingTrack=null;S.pb.playing=true;S.pb.at=Date.now();renderPlayback();
     setTimeout(pollPlayback,700);
   }catch(e){S.loadingTrack=null;renderPlayback();await playbackRefused(e,tracks,idx,contextUri)}
@@ -2250,7 +2377,10 @@ async function ctl(action){
       // État optimiste immédiat : le bouton de l'écran verrouillé et le
       // mini-lecteur basculent tout de suite, sans attendre Spotify.
       const prevPlaying=S.pb.playing,prevProgress=S.pb.progress,prevAt=S.pb.at,prevWant=S.wantPlaying;
-      S.pb.progress=curProgress();S.pb.playing=want;S.pb.at=Date.now();renderPlayback();
+      const posNow=curProgress();
+      S.pb.progress=posNow;S.pb.playing=want;S.pb.at=Date.now();
+      if(S.pb.track)clockReset(S.pb.track.id,posNow,want);
+      renderPlayback();
       if(want)cancelPauseGuard();else startPauseGuard();
       try{
         if(S.player&&S.deviceId&&(!S.activeDevice||S.activeDevice.id===S.deviceId)){
@@ -2286,6 +2416,7 @@ async function seekTo(ms){
   ms=Math.max(0,_dur?Math.min(ms,_dur-300):ms);
   cancelFade();
   if(S.demo.on){S.demo.progress=ms;S.demo.at=Date.now();updatePositionState(true);return}
+  if(S.pb.track)clockReset(S.pb.track.id,ms,S.pb.playing);
   try{await api("/me/player/seek?position_ms="+Math.round(ms),{method:"PUT"});S.pb.progress=ms;S.pb.at=Date.now();updatePositionState(true)}catch(e){toast(e.message)}
 }
 async function setVolume(v){
@@ -2847,7 +2978,7 @@ const cp=$("#chillPlay");if(cp)cp.onclick=()=>{ctl("toggle");setTimeout(chillSyn
 const cn=$("#chillNext");if(cn)cn.onclick=()=>{ctl("next");setTimeout(chillSync,900)};
 const cv=$("#chillPrev");if(cv)cv.onclick=()=>{ctl("prev");setTimeout(chillSync,900)};
 const cca=$("#chillCalme");if(cca)cca.onclick=()=>{playAmbiance("calme");setTimeout(chillSync,1600)};
-const ac=$("#animClose");if(ac)ac.onclick=()=>{$("#animLyrics").classList.remove("open");clearInterval(_animTimer);clearInterval(window._animFxTimer)};$("#btnQueue").onclick=showQueue;
+const ac=$("#animClose");if(ac)ac.onclick=()=>{$("#animLyrics").classList.remove("open");clearInterval(_animTimer);cancelAnimationFrame(_animRaf);_animGen++;clearInterval(window._animFxTimer)};$("#btnQueue").onclick=showQueue;
 const _seekEl=$("#seek"),_volEl=$("#vol");
 const _durNow=()=>S.demo.on?(S.pb.track?S.pb.track.duration_ms:0):(S.pb.duration||(S.pb.track&&S.pb.track.duration_ms)||0);
 _seekEl.addEventListener("pointerdown",()=>window._seekDrag=true);
@@ -4803,6 +4934,60 @@ function ambiancesHTML(){
 }
 
 let _lyrTimer=null,_sleepTimer=null;const _lyrCache=new Map();
+/* Paroles synchronisées : lignes LRCLIB, et quand le fichier contient de
+   vrais temps mot à mot (balises <mm:ss.xx>), on les garde tels quels.
+   Sinon chaque mot reçoit une durée estimée selon sa longueur, ses
+   voyelles (syllabes) et la ponctuation, bien plus juste qu'un simple
+   partage proportionnel aux lettres. */
+function parseSyncedLyrics(text){
+  const lines=[];
+  for(const raw of String(text||"").split("\n")){
+    const m=raw.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);if(!m)continue;
+    const at=(+m[1])*60+(+m[2]),rest=m[3];
+    const tags=[...rest.matchAll(/<(\d+):(\d+(?:\.\d+)?)>\s*([^<]+)/g)];
+    const txt=rest.replace(/<\d+:\d+(?:\.\d+)?>/g,"").trim();
+    if(!txt)continue;
+    const line={at:at,txt:txt};
+    if(tags.length>=2)line.tagged=tags.map(w=>({at:(+w[1])*60+(+w[2]),txt:w[3].trim()})).filter(w=>w.txt);
+    lines.push(line);
+  }
+  return lines.sort((a,b)=>a.at-b.at);
+}
+function lyricWordWeight(w){
+  const clean=w.replace(/[^\p{L}\p{N}']/gu,"");
+  const vowels=(clean.match(/[aeiouyàâäéèêëîïôöùûü]/gi)||[]).length;
+  let weight=1+clean.length*.55+vowels*.85;
+  if(/[,;:]$/.test(w))weight+=1.2;
+  if(/[.!?…]$/.test(w))weight+=2;
+  if(/[-–—]$/.test(w))weight+=.8;
+  return Math.max(1.4,weight);
+}
+function prepareLyricLines(lines,trackDurSec){
+  lines.forEach((l,i)=>{
+    const nxt=lines[i+1]?lines[i+1].at:null;
+    l.words=l.tagged?l.tagged.map(x=>x.txt):l.txt.split(/\s+/).filter(Boolean);
+    const est=Math.max(1.2,Math.min(7,l.txt.length*.08+l.words.length*.18));
+    let end;
+    if(nxt!=null){
+      // La ligne chante le plus souvent une bonne partie de l'intervalle
+      // avant la suivante, sans s'étirer sur un long passage instrumental.
+      const gap=nxt-l.at;
+      end=l.at+Math.min(gap*.96,Math.max(est,Math.min(gap*.78,est*1.6)));
+    }else end=l.at+est;
+    if(trackDurSec)end=Math.min(end,trackDurSec);
+    if(end<=l.at+.3)end=l.at+.3;
+    l.end=end;
+    if(l.tagged&&l.tagged.length===l.words.length){
+      l.starts=l.tagged.map(x=>x.at);
+      l.ends=l.starts.map((st,j)=>j+1<l.starts.length?l.starts[j+1]:Math.max(st+.25,end));
+    }else{
+      const weights=l.words.map(lyricWordWeight),tot=weights.reduce((a,b)=>a+b,0)||1;
+      let acc=l.at;l.starts=[];l.ends=[];
+      l.words.forEach((w,j)=>{const d=(end-l.at)*weights[j]/tot;l.starts.push(acc);acc+=d;l.ends.push(acc)});
+    }
+  });
+  return lines;
+}
 
 async function fetchLyricsData(t){
   const _ck=t.id||(t.name+"|"+artistOf(t));if(_lyrCache.has(_ck))return _lyrCache.get(_ck);
@@ -4835,7 +5020,7 @@ async function showLyrics(){
     const d=await fetchLyricsData(t);
     if(!d)throw new Error("introuvable");
     let lines=[];
-    if(d.syncedLyrics){lines=d.syncedLyrics.split("\n").map(l=>{const m=l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);return m?{at:(+m[1])*60+(+m[2]),txt:m[3]}:null}).filter(x=>x&&x.txt)}
+    if(d.syncedLyrics)lines=parseSyncedLyrics(d.syncedLyrics);
     if(!lines.length&&d.plainLyrics)lines=d.plainLyrics.split("\n").filter(Boolean).map(txt=>({at:-1,txt}));
     if(!lines.length)throw new Error("introuvable");
     openSheet(`<h3>${esc(t.name)}</h3><p class="sheetSub">${esc(artistOf(t))} · paroles LRCLIB</p><div id="lyrBox">${lines.map((l,i)=>`<div class="lyrLine" data-lyr="${i}">${esc(l.txt)}</div>`).join("")}</div>`);
@@ -4845,7 +5030,7 @@ async function showLyrics(){
       if(cur===_lastCur)return;_lastCur=cur;
       box.querySelectorAll(".lyrLine").forEach((el,i)=>el.classList.toggle("on",i===cur));
       const el=box.querySelector('[data-lyr="'+cur+'"]');if(el)el.scrollIntoView({block:"center",behavior:"smooth"})};
-    tick();_lyrTimer=setInterval(tick,700);
+    tick();_lyrTimer=setInterval(tick,250);
   }catch(e){openSheet(`<h3>Paroles</h3><p class="empty">Paroles introuvables pour ce titre dans la base gratuite LRCLIB.</p>`)}
 }
 function showSleep(){
@@ -4898,7 +5083,7 @@ const ANIM_SCENES=[
  [/rap|flow|mic|scene|scène|public/,"sceneMic"],
  [/nuit|midnight|minuit|soir/,"sceneStars"]
 ];
-let _animTimer=null,_animTrackId=null;
+let _animTimer=null,_animTrackId=null,_animRaf=null,_animGen=0;
 
 function animRandomFx(){
   const fx=$("#animFx");if(!fx)return;
@@ -4916,28 +5101,44 @@ async function showAnimLyrics(){
   let lines=[];
   try{
     const d=await fetchLyricsData(t);if(!d)throw 0;
-    if(d.syncedLyrics)lines=d.syncedLyrics.split("\n").map(l=>{const m=l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);return m?{at:(+m[1])*60+(+m[2]),txt:m[3]}:null}).filter(x=>x&&x.txt);
+    if(d.syncedLyrics)lines=parseSyncedLyrics(d.syncedLyrics);
   }catch(e){}
   if(!lines.length){wordEl.textContent="Paroles introuvables";lineEl.textContent="Essaie un autre titre.";return}
-  lines.forEach((l,i)=>{const nxt=lines[i+1]?lines[i+1].at:l.at+4;l.end=Math.min(nxt,l.at+Math.max(1.6,l.txt.length*.085));l.words=l.txt.split(/\s+/).filter(Boolean);l.w=l.words.map(w=>Math.max(2,w.length));l.wtot=l.w.reduce((a,b)=>a+b,0)});
-  let lastWord="";
+  prepareLyricLines(lines,(S.pb.duration||t.duration_ms||0)/1000);
+  window._animCover=imgOf(t,640)||"";
+  let lastWord="",lastCur=-2;
   const tick=()=>{
-    if(!box.classList.contains("open")){clearInterval(_animTimer);return}
+    if(!box.classList.contains("open"))return;
     if(S.pb.track&&S.pb.track.id!==_animTrackId){showAnimLyrics();return}
+    const karaoke=box.classList.contains("karaoke");
+    // Fond pochette en karaoké, scènes animées sinon.
+    if(karaoke&&window._animCover){
+      const want='url("'+window._animCover+'")';
+      if(scene.style.backgroundImage!==want){scene.className="";scene.style.backgroundImage=want}
+    }else if(scene.style.backgroundImage){scene.style.backgroundImage=""}
+    // Position recalée en permanence par l'horloge + offset manuel de lou.
     const pos=curProgress()/1000+_animOffset;
     let cur=lines.findIndex(l=>pos>=l.at&&pos<l.end);
-    if(cur<0){wordEl.textContent="♪";lineEl.textContent="";const _nx=lines.find(l=>l.at>pos);nextEl.textContent=_nx?_nx.txt:"";lastWord="";return}
-    const l=lines[cur],frac=Math.min(.999,Math.max(0,(pos-l.at)/Math.max(.1,l.end-l.at)));
-    let acc=0,wi=l.words.length-1;for(let i=0;i<l.words.length;i++){acc+=l.w[i]/l.wtot;if(frac<acc){wi=i;break}}
+    if(cur<0){
+      if(lastCur!==-1){lastCur=-1;lastWord="";delete wordEl.dataset.line;
+        wordEl.textContent="♪";wordEl.className="";wordEl.style.fontSize="";
+        lineEl.textContent="";const _nx=lines.find(l=>l.at>pos);nextEl.textContent=_nx?_nx.txt:"";}
+      return;
+    }
+    const l=lines[cur];
+    let wi=0;while(wi+1<l.starts.length&&pos>=l.starts[wi+1])wi++;
+    const wFrac=Math.min(1,Math.max(0,(pos-l.starts[wi])/Math.max(.05,l.ends[wi]-l.starts[wi])));
     const w=l.words[wi]||"";
-    const key=cur+":"+wi;
+    const key=cur+":"+wi+":"+(karaoke?"k":"a");
     if(key!==lastWord){lastWord=key;
-      const fast=box.classList.contains("karaoke")||(l.words.length/Math.max(.6,l.end-l.at))>2.1||l.words.length>=9;
+      const fast=karaoke||(l.words.length/Math.max(.6,l.end-l.at))>2.1||l.words.length>=9;
       if(fast){
-        if(wordEl.dataset.line!=String(cur)){wordEl.dataset.line=String(cur);
+        if(wordEl.dataset.line!=String(cur)+(karaoke?"k":"a")){wordEl.dataset.line=String(cur)+(karaoke?"k":"a");
           wordEl.innerHTML='<span class="fullLine">'+l.words.map(g=>`<span>${esc(g)}</span>`).join("")+'</span>';
-          wordEl.style.fontSize="clamp(26px,5.6vw,58px)";wordEl.className="";}
-        wordEl.querySelectorAll(".fullLine span").forEach((s,i)=>s.classList.toggle("on",i===wi));
+          wordEl.style.fontSize=karaoke
+            ?(l.words.length>10?"clamp(26px,5.4vw,58px)":"clamp(34px,7.5vw,92px)")
+            :"clamp(26px,5.6vw,58px)";wordEl.className="";}
+        wordEl.querySelectorAll(".fullLine span").forEach((sp,i)=>sp.classList.toggle("on",i===wi));
       }else{delete wordEl.dataset.line;
       const groupMode=(cur%3===1)&&l.words.length>=3;
       if(groupMode){const start=Math.max(0,Math.min(wi-1,l.words.length-4));const grp=l.words.slice(start,start+4);
@@ -4947,14 +5148,27 @@ async function showAnimLyrics(){
       const fx=["pop","fx-slide","fx-zoom","fx-drop","fx-spin","fx-glow"][(cur+wi)%6];
       wordEl.className="";void wordEl.offsetWidth;wordEl.classList.add(fx);
       }
-      const norm=w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-      const sc=ANIM_SCENES.find(([re])=>re.test(norm)||re.test(w.toLowerCase()));
-      if(sc){scene.className=sc[1];scene.style.background=""}
-      else if(!scene.className){scene.style.background="radial-gradient(circle at 50% 40%,#1d2a52,#05070d 72%)"}
+      if(!karaoke){
+        const norm=w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+        const sc=ANIM_SCENES.find(([re])=>re.test(norm)||re.test(w.toLowerCase()));
+        if(sc){scene.className=sc[1];scene.style.background=""}
+        else if(!scene.className){scene.style.background="radial-gradient(circle at 50% 40%,#1d2a52,#05070d 72%)"}
+      }
     }
-    lineEl.textContent=l.txt;nextEl.textContent=lines[cur+1]?lines[cur+1].txt:"";
+    // Remplissage continu du mot en cours, image par image.
+    if(karaoke){
+      const spans=wordEl.querySelectorAll(".fullLine span");
+      spans.forEach((sp,i)=>{
+        sp.style.setProperty("--p",(i<wi?100:i===wi?Math.round(wFrac*100):0)+"%");
+      });
+    }
+    if(cur!==lastCur){lastCur=cur;
+      lineEl.textContent=l.txt;nextEl.textContent=lines[cur+1]?lines[cur+1].txt:"";}
   };
-  clearInterval(_animTimer);tick();_animTimer=setInterval(tick,120);const span=Math.max(30,(lines[lines.length-1].at-lines[0].at));const density=lines.reduce((a,l)=>a+l.words.length,0)/span;
+  clearInterval(_animTimer);cancelAnimationFrame(_animRaf);
+  const _gen=++_animGen;
+  const _loop=()=>{if(_gen!==_animGen||!box.classList.contains("open"))return;tick();_animRaf=requestAnimationFrame(_loop)};
+  _loop();const span=Math.max(30,(lines[lines.length-1].at-lines[0].at));const density=lines.reduce((a,l)=>a+l.words.length,0)/span;
   const energetic=density>1.55;box.classList.toggle("calm",!energetic);
   clearInterval(window._animFxTimer);window._animFxTimer=setInterval(()=>{if(box.classList.contains("open")&&Math.random()<(energetic?.6:.18))animRandomFx()},energetic?2200:5200);
 }
