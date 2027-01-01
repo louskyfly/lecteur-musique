@@ -889,7 +889,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v82";
+const APP_VERSION="v83";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1114,7 +1114,7 @@ function syncAnchor(){
   // L'ancrage suit l'INTENTION : si iOS coupe le SDK écran verrouillé,
   // l'ancrage continue et garde la session audio + les contrôles vivants.
   // Pause voulue par lou = wantPlaying faux = ancrage en pause, bouton juste.
-  const shouldPlay=!S.demo.on&&!!S.pb.track&&S.pb.local&&(playing||S.wantPlaying||pauseGuardActive());
+  const shouldPlay=!S.demo.on&&!!S.pb.track&&(playing||S.wantPlaying||pauseGuardActive());
   a.volume=1; // le signal est quasi silencieux (-58 dB), volume 0 tuerait la session iOS
   _anchorSyncing=true;
   if(shouldPlay){if(a.paused)a.play().catch(()=>{})}
@@ -1167,8 +1167,8 @@ let _msReassertTimers=[];
 function scheduleMediaReassert(){
   _msReassertTimers.forEach(clearTimeout);_msReassertTimers=[];
   [250,900,2000].forEach(ms=>_msReassertTimers.push(setTimeout(()=>{
-    if(!S.pb.track||!S.pb.local)return;
-    _msTrackId=null;updateMediaSession();
+    if(!S.pb.track)return;
+    registerMediaHandlers();_msTrackId=null;updateMediaSession();
   },ms)));
 }
 /* Garde pause : le vrai problème en pause. Dès que l'ancrage s'arrête,
@@ -1188,7 +1188,7 @@ function cancelPauseGuard(){
   _pauseGuardTimers.forEach(clearTimeout);_pauseGuardTimers=[];
 }
 function startPauseGuard(){
-  if(S.demo.on||!S.pb.track||!S.pb.local||S.pb.playing||S.wantPlaying)return;
+  if(S.demo.on||!S.pb.track||S.pb.playing||S.wantPlaying)return;
   if(pauseGuardActive())return; // une garde par pause, pas d'ancrage éternel
   _pauseGuardUntil=Date.now()+6000;
   const reassert=()=>{if(S.pb.track&&!S.pb.playing&&!S.wantPlaying){_msTrackId=null;updateMediaSession()}};
@@ -1205,7 +1205,8 @@ function startPauseGuard(){
    génériques), on réaffirme les nôtres. Métadonnées seulement, jamais
    la position : la barre ne doit pas avancer-reculer. */
 function mediaSessionWatchdog(){
-  if(!("mediaSession" in navigator)||!S.pb.track||!S.pb.local||S.demo.on)return;
+  if(!("mediaSession" in navigator)||!S.pb.track||S.demo.on)return;
+  if(Date.now()-_msHandlersAt>4000)registerMediaHandlers();
   const m=navigator.mediaSession.metadata;
   const want=S.pb.playing?"playing":"paused";
   if(!m||m.title!==(S.pb.track.name||"")||m.artist!==artistOf(S.pb.track)||navigator.mediaSession.playbackState!==want){
@@ -1229,16 +1230,21 @@ function updatePositionState(force){
     _msPos={id:S.pb.track.id,position:pos,rate:playing?1:0,at:Date.now()};
   }catch(e){}
 }
-function initMediaSession(){
+let _msHandlersAt=0;
+function registerMediaHandlers(){
   if(!("mediaSession" in navigator))return;
+  _msHandlersAt=Date.now();
   const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}};
   h("play",()=>ctl("play"));h("pause",()=>ctl("pause"));
   h("previoustrack",()=>ctl("prev"));h("nexttrack",()=>ctl("next"));
   h("seekto",d=>{if(d.seekTime!=null)seekTo(d.seekTime*1000)});
-  // Pas de seekbackward/seekforward : sinon iOS affiche -10/+10
-  // au lieu de précédent/suivant sur l'écran verrouillé.
-  h("seekbackward",null);h("seekforward",null);
+  h("seekbackward",d=>seekTo(Math.max(0,curProgress()-((d&&d.seekOffset)||10)*1000)));
+  h("seekforward",d=>seekTo(curProgress()+((d&&d.seekOffset)||10)*1000));
   h("stop",()=>ctl("pause"));
+}
+function initMediaSession(){
+  if(!("mediaSession" in navigator))return;
+  registerMediaHandlers();
   // iOS met l'ancrage en pause tout seul au verrouillage : ne JAMAIS en
   // faire une pause Spotify, c'était la coupure dès l'écran éteint. La
   // vraie pause depuis l'écran verrouillé arrive par le handler Media
@@ -1559,7 +1565,7 @@ async function viewHome(){
       ${gridSection("Albums enregistrés",S.albums.map(a=>{window._objects=window._objects||{};window._objects[a.id]=a;return `<button class="tile" data-open-album="${esc(a.id)}">${artHTML(a,300)}<b>${esc(a.name)}</b><span>${esc(artistOf(a))}</span></button>`}))}
       <div class="actions"><button class="btn ghost" id="newPl">${icon("plus")} Nouvelle playlist</button></div>`;
     const np=$("#newPl");if(np)np.onclick=createPlaylist;const srp=$("#saveRadioPlaylist");if(srp)srp.onclick=saveRadioPlaylist;document.querySelectorAll("[data-radio-seed]").forEach(b=>b.onclick=()=>{const t=window._radioSeeds[+b.dataset.radioSeed];if(t)startRadio(t,artistOf(t),[t])});
-    loadHomeExtras();
+    setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>loadHomeExtras(),{timeout:3000});else loadHomeExtras()},1800);
   };
   if(S.playlists.length){renderHome();
     if(Date.now()-(S.homeAt||0)>15000)loadHome().then(()=>{if(S.view==="home")renderHome()}).catch(()=>{});
@@ -5001,7 +5007,7 @@ async function handleAmbiance(){
   show("home");
   handleImport209().catch(()=>{});
   setTimeout(()=>handleAmbiance().catch(()=>{}),1200);
-  pontStart().catch(()=>{});
+  setTimeout(()=>pontStart().catch(()=>{}),2500);
   if(wasRefreshing&&connected()&&collabSaved()){
     collabStart(true).then(sess=>{if(sess)toast("Session collaborative reprise : "+sess.code)}).catch(()=>{});
   }
