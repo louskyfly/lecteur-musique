@@ -1,0 +1,3 @@
+apply plugin:"com.android.application"
+android{namespace "fr.lou.lecteurwidget";compileSdk 34
+ defaultConfig{applicationId "fr.lou.lecteurwidget";minSdk 26;targetSdk 34;versionCode 1;versionName "1.0"}}
