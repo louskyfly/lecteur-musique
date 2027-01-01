@@ -1,7 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
- android:id="@+id/root" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent"
- android:padding="16dp" android:background="#1a1a24">
+ android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent"
+ android:padding="16dp" android:background="#14141e">
  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Lecteur Musique" android:textColor="#ffffff" android:textSize="20sp" android:textStyle="bold"/>
- <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Touche pour ouvrir et lancer ta musique" android:textColor="#aaaaaa" android:textSize="14sp"/>
+ <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center">
+  <Button android:id="@+id/bprev" android:layout_width="64dp" android:layout_height="56dp" android:text="⏮"/>
+  <Button android:id="@+id/bplay" android:layout_width="76dp" android:layout_height="56dp" android:text="▶⏸"/>
+  <Button android:id="@+id/bnext" android:layout_width="64dp" android:layout_height="56dp" android:text="⏭"/>
+ </LinearLayout>
+ <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center">
+  <Button android:id="@+id/blyrics" android:layout_width="wrap_content" android:layout_height="48dp" android:text="Paroles"/>
+  <Button android:id="@+id/bqueue" android:layout_width="wrap_content" android:layout_height="48dp" android:text="File"/>
+  <Button android:id="@+id/bchill" android:layout_width="wrap_content" android:layout_height="48dp" android:text="Chill"/>
+  <Button android:id="@+id/bopen" android:layout_width="wrap_content" android:layout_height="48dp" android:text="Ouvrir"/>
+ </LinearLayout>
 </LinearLayout>
