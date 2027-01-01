@@ -867,7 +867,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v78";
+const APP_VERSION="v79";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -2777,6 +2777,12 @@ $("#btnDevices").onclick=showDevices;const bl=$("#btnLyrics");if(bl)bl.onclick=s
  updOff();
  const ak=$("#animKaraoke");if(ak)ak.onclick=()=>{const b=$("#animLyrics");b.classList.toggle("karaoke");ak.textContent=b.classList.contains("karaoke")?"Animé":"Karaoké"};
  const br=$("#btnRemote");if(br)br.onclick=()=>{showRemote();presenceStart();setTimeout(drawScreens,400)};setTimeout(()=>{remoteListen();presenceStart()},2500);
+setTimeout(()=>{const cmd=new URLSearchParams(location.search).get("cmd");
+ if(cmd==="toggle")ctl("toggle");else if(cmd==="next")ctl("next");else if(cmd==="prev")ctl("prev");
+ else if(cmd==="lyrics")showAnimLyrics();else if(cmd==="chill")openChill();else if(cmd==="queue")showQueue();
+ else if(cmd==="likeds")playLikeds&&playLikeds();
+},2500);
+
 const bc=$("#btnChill");if(bc)bc.onclick=openChill;
 const cc=$("#chillClose");if(cc)cc.onclick=()=>{$("#chill").classList.remove("open");clearInterval(_chillTimer)};
 const cp=$("#chillPlay");if(cp)cp.onclick=()=>{ctl("toggle");setTimeout(chillSync,600)};
