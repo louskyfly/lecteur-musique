@@ -855,7 +855,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 "use strict";
 const $=s=>document.querySelector(s), app=$("#app");
-const APP_VERSION="v75";
+const APP_VERSION="v76";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1268,7 +1268,7 @@ function cancelFade(){
    ensemble, c'est un fondu calé, pas un vrai croisement. */
 let _automixFor=null;
 function automixShouldAdvance(o){
-  return !!(o.on&&o.playing&&o.local&&o.hasNext&&!o.repeat&&o.remaining>0&&o.remaining<=2800);
+  return !!(o.on&&o.playing&&o.local&&o.hasNext&&!o.repeat&&o.remaining>0&&o.remaining<=4500);
 }
 function fadeTick(){
   if(document.hidden){if(_fade.gain<1||_fade.phase)cancelFade();return}
@@ -1280,7 +1280,7 @@ function fadeTick(){
   if(_fade.phase==="in"&&_fade.trackId===S.pb.track.id){
     const k=Math.min(1,(Date.now()-_fade.inStart)/_fade.inDur);
     // Remontée douce, départ pas à zéro pour ne pas manger l'attaque.
-    applyGain(.15+.85*Math.sin(k*Math.PI/2));
+    applyGain(.45+.55*Math.sin(k*Math.PI/2));
     if(k>=1){_fade.phase=null;applyGain(1,true)}
     return;
   }
@@ -1290,7 +1290,7 @@ function fadeTick(){
       hasNext:!!nextT,repeat:S.pb.repeat&&S.pb.repeat!=="off",remaining})){
     const key=S.pb.track.id+"->"+nextT.id;
     if(_automixFor!==key){_automixFor=key;_fade.phase="out";_fade.trackId=S.pb.track.id;
-      applyGain(.12,true);playList(S.seq.list,S.seq.idx+1,null,{keepFade:true});}
+      applyGain(.35,true);playList(S.seq.list,S.seq.idx+1,null,{keepFade:true});}
     return;
   }
   if(remaining>0&&remaining<=total){
@@ -1304,13 +1304,13 @@ function fadeTick(){
 function fadeOnTrackChange(){
   if(_fade.phase==="out"&&(S.fade.on||S.automix.on)&&fadeLocal()&&S.pb.playing&&!document.hidden){
     _fade.phase="in";_fade.trackId=S.pb.track.id;_fade.inStart=Date.now();
-    _fade.inDur=S.automix.on?2600:Math.min(S.fade.secs,3)*1000;
-    applyGain(.15,true);
+    _fade.inDur=S.automix.on?1400:Math.min(S.fade.secs,3)*1000;
+    applyGain(.45,true);
     // Filet de sécurité : volume restauré quoi qu'il arrive.
     setTimeout(()=>{if(_fade.phase==="in"&&Date.now()-_fade.inStart>=_fade.inDur)cancelFade()},_fade.inDur+600);
   }else if(_fade.gain<1)cancelFade();
 }
-setInterval(fadeTick,120);
+setInterval(fadeTick,60);
 let _slideDir=1,_artAnim=false,_sceneOut=0;
 const _preloaded=new Set();
 function preloadCovers(){
