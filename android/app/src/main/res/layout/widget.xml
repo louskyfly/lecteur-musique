@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
  android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent"
- android:padding="16dp" android:background="#14141e">
+ android:padding="18dp" android:background="@drawable/widget_bg">
  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Lecteur Musique" android:textColor="#ffffff" android:textSize="20sp" android:textStyle="bold"/>
- <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center">
-  <Button android:id="@+id/bprev" android:layout_width="64dp" android:layout_height="56dp" android:text="⏮"/>
-  <Button android:id="@+id/bplay" android:layout_width="76dp" android:layout_height="56dp" android:text="▶⏸"/>
-  <Button android:id="@+id/bnext" android:layout_width="64dp" android:layout_height="56dp" android:text="⏭"/>
+ <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ta musique, tes lumières" android:textColor="#E8DFF5" android:textSize="13sp"/>
+ <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="10dp">
+  <Button android:id="@+id/bprev" android:layout_width="64dp" android:layout_height="52dp" android:text="◀◀" android:textColor="#ffffff" android:background="#33ffffff"/>
+  <Button android:id="@+id/bplay" android:layout_width="76dp" android:layout_height="52dp" android:text="▶ ❚❚" android:textColor="#ffffff" android:background="#44ffffff"/>
+  <Button android:id="@+id/bnext" android:layout_width="64dp" android:layout_height="52dp" android:text="▶▶" android:textColor="#ffffff" android:background="#33ffffff"/>
  </LinearLayout>
- <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center">
-  <Button android:id="@+id/blyrics" android:layout_width="wrap_content" android:layout_height="48dp" android:text="Paroles"/>
-  <Button android:id="@+id/bqueue" android:layout_width="wrap_content" android:layout_height="48dp" android:text="File"/>
-  <Button android:id="@+id/bchill" android:layout_width="wrap_content" android:layout_height="48dp" android:text="Chill"/>
-  <Button android:id="@+id/bopen" android:layout_width="wrap_content" android:layout_height="48dp" android:text="Ouvrir"/>
+ <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp">
+  <Button android:id="@+id/blyrics" android:layout_width="wrap_content" android:layout_height="44dp" android:text="Paroles" android:textColor="#ffffff" android:background="#33ffffff"/>
+  <Button android:id="@+id/bqueue" android:layout_width="wrap_content" android:layout_height="44dp" android:text="File" android:textColor="#ffffff" android:background="#33ffffff"/>
+  <Button android:id="@+id/bchill" android:layout_width="wrap_content" android:layout_height="44dp" android:text="Chill" android:textColor="#ffffff" android:background="#33ffffff"/>
+  <Button android:id="@+id/bopen" android:layout_width="wrap_content" android:layout_height="44dp" android:text="Ouvrir" android:textColor="#ffffff" android:background="#33ffffff"/>
  </LinearLayout>
 </LinearLayout>
